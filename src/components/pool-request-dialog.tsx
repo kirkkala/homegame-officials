@@ -88,7 +88,7 @@ export function PoolRequestDialog({
       </DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
-          Tallenna kuva tai jaa suoraan Whatsappin toimitsijapooliin "Jaa" painikkeella.
+          Tallenna kuva tai jaa suoraan Whatsapp toimitsijapooliissa "Jaa" painikkeella.
         </Typography>
         <Box
           sx={{

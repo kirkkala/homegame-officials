@@ -46,10 +46,10 @@ const steps = [
   },
   {
     icon: <AssignmentAddIcon />,
-    title: "3. Vahvista vuoro",
+    title: "3. Valitse vuoron tekijä",
     description: `
-      Joukkueenjohtaja tai huoltaja painaa "Vahvista" ja kirjaa, tekeekö
-      vuoron vanhempi itse vai juniori poolista (maksua vastaan). Juniorin
+      Joukkueenjohtaja tai huoltaja painaa "Valitse tekijä" ja kirjaa, tekeekö
+      vuoron vanhempi itse vai tekijä poolista (maksua vastaan). Tekijän
       nimen voi tarvittaessa lisätä vuorolle myöhemmin.
     `,
   },
@@ -89,7 +89,7 @@ export default function KayttoohjeetPage() {
             <Typography>
               Kirjautuminen tarvitaan vain joukkueenjohtajalta. Vanhemmat vahvistavat omat vuoronsa
               ilman tunnuksia. Vuoron saaneen huoltajan tehtävä on varmistaa, että joku hoitaa sen –
-              itse, toinen vanhempi tai juniori poolista (maksua vastaan).
+              itse, toinen vanhempi tai tekijä poolista (maksua vastaan).
             </Typography>
             <Typography>
               Täällä voi myös seurata myös missä joukkueen ensiapulaukut ovat!

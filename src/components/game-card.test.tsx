@@ -240,7 +240,7 @@ describe("GameCard", () => {
     })
   })
 
-  it("submits pool confirmation without a name", async () => {
+  it("submits a free pool shift without a name", async () => {
     const user = userEvent.setup()
     renderGameCard({
       officials: {
@@ -262,6 +262,98 @@ describe("GameCard", () => {
       playerName: "Matti Meikäläinen",
       handledBy: "pool",
       confirmedBy: null,
+      poolTaken: false,
+    })
+  })
+
+  it("marks a free pool shift taken without a name", async () => {
+    const user = userEvent.setup()
+    const free = { playerName: "Matti Meikäläinen", handledBy: "pool", confirmedBy: null }
+    renderGameCard({ officials: { poytakirja: free, kello: null } })
+
+    expect(screen.getByText("Poolista")).toBeInTheDocument()
+    await openPoytakirjaMenu(user)
+    expect(screen.queryByTestId("official-confirm-input")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("checkbox", { name: /Tekijä löytynyt/ }))
+    expect(screen.getByTestId("official-confirm-input")).toBeInTheDocument()
+    await user.click(screen.getByTestId("official-confirm-submit"))
+
+    expect(mockUpdateOfficial).toHaveBeenCalledWith("game-1", "team-1", "poytakirja", {
+      ...free,
+      poolTaken: true,
+    })
+  })
+
+  it("goes from a free pool shift dialog to the menu to switch to a guardian", async () => {
+    const user = userEvent.setup()
+    renderGameCard({
+      officials: {
+        poytakirja: { playerName: "Matti Meikäläinen", handledBy: "pool", confirmedBy: null },
+        kello: null,
+      },
+    })
+
+    await openPoytakirjaMenu(user)
+    expect(screen.getByRole("checkbox", { name: /Tekijä löytynyt/ })).toBeInTheDocument()
+    await user.click(screen.getByTestId("official-more-options"))
+    expect(await screen.findByTestId("official-pool-to-guardian")).toBeInTheDocument()
+  })
+
+  it("returns a taken pool shift to free", async () => {
+    const user = userEvent.setup()
+    renderGameCard({
+      officials: {
+        poytakirja: {
+          playerName: "Matti Meikäläinen",
+          handledBy: "pool",
+          confirmedBy: "Teppo",
+          poolTaken: true,
+        },
+        kello: null,
+      },
+    })
+
+    expect(screen.getByTestId("official-button-poytakirja")).toHaveClass("MuiButton-colorSuccess")
+    await openPoytakirjaMenu(user)
+    await user.click(await screen.findByTestId("official-edit-pool"))
+    const found = screen.getByRole("checkbox", { name: /Tekijä löytynyt/ })
+    expect(found).toBeChecked()
+    await user.click(found)
+    await user.click(screen.getByTestId("official-confirm-submit"))
+
+    expect(mockUpdateOfficial).toHaveBeenCalledWith("game-1", "team-1", "poytakirja", {
+      playerName: "Matti Meikäläinen",
+      handledBy: "pool",
+      confirmedBy: null,
+      poolTaken: false,
+    })
+  })
+
+  it("switches a pool shift to a guardian", async () => {
+    const user = userEvent.setup()
+    renderGameCard({
+      officials: {
+        poytakirja: {
+          playerName: "Matti Meikäläinen",
+          handledBy: "pool",
+          confirmedBy: null,
+          poolTaken: true,
+        },
+        kello: null,
+      },
+    })
+
+    await openPoytakirjaMenu(user)
+    await user.click(await screen.findByTestId("official-pool-to-guardian"))
+    const input = await screen.findByTestId("official-confirm-input")
+    expect(input).toHaveValue("")
+    await user.type(input, "Maija Meikäläinen")
+    await user.click(screen.getByTestId("official-confirm-submit"))
+
+    expect(mockUpdateOfficial).toHaveBeenCalledWith("game-1", "team-1", "poytakirja", {
+      playerName: "Matti Meikäläinen",
+      handledBy: "guardian",
+      confirmedBy: "Maija Meikäläinen",
     })
   })
 
@@ -287,7 +379,7 @@ describe("GameCard", () => {
     expect(nameInput).toHaveValue("Eeva Example")
   })
 
-  it("shows pool edit dialog with optional name", async () => {
+  it("shows the name field for a pool shift only once found is checked", async () => {
     const user = userEvent.setup()
     renderGameCard({
       officials: {
@@ -302,9 +394,8 @@ describe("GameCard", () => {
 
     await openPoytakirjaMenu(user)
 
-    const editOption = await screen.findByTestId("official-edit-pool")
-    await user.click(editOption)
-
+    expect(screen.queryByTestId("official-confirm-input")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("checkbox", { name: /Tekijä löytynyt/ }))
     expect(await screen.findByTestId("official-confirm-input")).toBeInTheDocument()
     expect(screen.getByTestId("official-confirm-submit")).toBeEnabled()
   })
@@ -329,6 +420,16 @@ describe("GameCard", () => {
 
     const nameInput = await screen.findByTestId("official-confirm-input")
     expect(nameInput).toHaveValue("Teppo Testaaja")
+  })
+
+  it("keeps a pool shift amber until the junior is named", () => {
+    const pool = { playerName: "Matti Meikäläinen", handledBy: "pool", confirmedBy: null }
+    const { unmount } = renderGameCard({ officials: { poytakirja: pool, kello: null } })
+    expect(screen.getByTestId("official-button-poytakirja")).toHaveClass("MuiButton-colorWarning")
+    unmount()
+
+    renderGameCard({ officials: { poytakirja: { ...pool, confirmedBy: "Teppo" }, kello: null } })
+    expect(screen.getByTestId("official-button-poytakirja")).toHaveClass("MuiButton-colorSuccess")
   })
 
   describe("pool request", () => {

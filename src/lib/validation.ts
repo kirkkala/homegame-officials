@@ -28,6 +28,7 @@ const officialAssignmentSchema = z
     playerName: nameString,
     handledBy: z.enum(["guardian", "pool"]).nullable(),
     confirmedBy: z.string().max(100).nullable(),
+    poolTaken: z.boolean().optional(),
   })
   .nullable()
 

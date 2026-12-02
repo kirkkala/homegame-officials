@@ -13,6 +13,8 @@ export type OfficialAssignment = {
   playerName: string
   handledBy: "guardian" | "pool" | null
   confirmedBy: string | null
+  // Pool shift: a junior has agreed to do it (name may still be unknown). Optional, stored in jsonb.
+  poolTaken?: boolean
 }
 
 export type Officials = {

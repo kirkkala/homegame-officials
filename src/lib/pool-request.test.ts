@@ -16,6 +16,12 @@ describe("getOpenPoolRoles", () => {
     ).toEqual(["poytakirja", "hyokkaysaika"])
   })
 
+  it("ignores pool shifts marked taken without a name", () => {
+    expect(
+      getOpenPoolRoles({ poytakirja: { ...pool, poolTaken: true }, kello: pool }, false)
+    ).toEqual(["kello"])
+  })
+
   it("ignores the shot clock when it is disabled", () => {
     expect(getOpenPoolRoles({ poytakirja: null, kello: null, hyokkaysaika: pool }, false)).toEqual(
       []

@@ -7,6 +7,7 @@ export type OfficialAssignment = {
   playerName: string // Player whose turn it is
   handledBy: "guardian" | "pool" | null // Who handles the shift
   confirmedBy: string | null // Name (required for guardian, optional for pool)
+  poolTaken?: boolean // Pool shift: a junior has agreed to do it, name may be unknown
 }
 
 export type Team = {
