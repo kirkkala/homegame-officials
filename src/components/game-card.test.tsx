@@ -30,7 +30,10 @@ const baseGame = {
   createdAt: "2025-01-01T00:00:00Z",
 }
 
-const renderGameCard = (gameOverride = {}, props: { showShotClock?: boolean } = {}) => {
+const renderGameCard = (
+  gameOverride = {},
+  props: { showShotClock?: boolean; isPast?: boolean } = {}
+) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -326,5 +329,38 @@ describe("GameCard", () => {
 
     const nameInput = await screen.findByTestId("official-confirm-input")
     expect(nameInput).toHaveValue("Teppo Testaaja")
+  })
+
+  describe("pool request", () => {
+    const openPool = { playerName: "Matti Meikäläinen", handledBy: "pool", confirmedBy: null }
+
+    it("shows the button for an open pool shift", () => {
+      renderGameCard({ date: "2099-01-01", officials: { poytakirja: openPool, kello: null } })
+      expect(screen.getByTestId("pool-request-button")).toBeInTheDocument()
+    })
+
+    it("hides the button when the junior is already named", () => {
+      renderGameCard({
+        date: "2099-01-01",
+        officials: { poytakirja: { ...openPool, confirmedBy: "Teppo" }, kello: null },
+      })
+      expect(screen.queryByTestId("pool-request-button")).not.toBeInTheDocument()
+    })
+
+    it("hides the button for past games", () => {
+      renderGameCard(
+        { date: "2000-01-01", officials: { poytakirja: openPool, kello: null } },
+        { isPast: true }
+      )
+      expect(screen.queryByTestId("pool-request-button")).not.toBeInTheDocument()
+    })
+
+    it("ignores an open shot clock shift when the shot clock is disabled", () => {
+      renderGameCard({
+        date: "2099-01-01",
+        officials: { poytakirja: null, kello: null, hyokkaysaika: openPool },
+      })
+      expect(screen.queryByTestId("pool-request-button")).not.toBeInTheDocument()
+    })
   })
 })

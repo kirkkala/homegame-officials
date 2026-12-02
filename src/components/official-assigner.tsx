@@ -4,7 +4,6 @@ import {
   AvTimer as AvTimerIcon,
   CheckCircle as CheckCircleIcon,
   Clear as ClearIcon,
-  Close as CloseIcon,
   ExpandMore as ExpandMoreIcon,
   Group as GroupIcon,
   HourglassEmpty as HourglassEmptyIcon,
@@ -28,7 +27,6 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  IconButton,
   InputAdornment,
   List,
   ListItemButton,
@@ -41,16 +39,16 @@ import {
 } from "@mui/material"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type ElementType, type ReactNode, useEffect, useRef, useState } from "react"
+import { ROLE_LABELS, type Role } from "@/lib/pool-request"
 import { getPlayers, type OfficialAssignment, type Player, updateOfficial } from "@/lib/storage"
 import { formatDate } from "@/lib/utils"
+import { DialogCloseButton } from "./dialog-close-button"
 
 export const ROLES = {
-  poytakirja: { label: "Pöytäkirja (eSCO)", Icon: LaptopChromebookIcon },
-  kello: { label: "Kello (tulostaulu)", Icon: TimerIcon },
-  hyokkaysaika: { label: "Hyökkäysaika (24 s)", Icon: AvTimerIcon },
+  poytakirja: { label: ROLE_LABELS.poytakirja, Icon: LaptopChromebookIcon },
+  kello: { label: ROLE_LABELS.kello, Icon: TimerIcon },
+  hyokkaysaika: { label: ROLE_LABELS.hyokkaysaika, Icon: AvTimerIcon },
 } as const
-
-export type Role = "poytakirja" | "kello" | "hyokkaysaika"
 
 /** Searchable player list, shared by the initial selection and the "change player" flows. */
 function PlayerPicker({
@@ -213,11 +211,7 @@ function OfficialDialogHeader({
             {label}
           </Typography>
         </Stack>
-        {onClose && (
-          <IconButton size="small" aria-label="Sulje valikko" onClick={onClose}>
-            <CloseIcon sx={{ fontSize: "1rem" }} />
-          </IconButton>
-        )}
+        {onClose && <DialogCloseButton label="Sulje valikko" onClick={onClose} />}
       </Stack>
       {action && (
         <Typography variant="body2" sx={{ fontWeight: 600 }}>

@@ -1,12 +1,19 @@
 "use client"
 
-import { Place as PlaceIcon, SportsBasketball as SportsBasketballIcon } from "@mui/icons-material"
-import { Box, Card, CardContent, Chip, Link, Stack, Typography } from "@mui/material"
+import {
+  Campaign as CampaignIcon,
+  Place as PlaceIcon,
+  SportsBasketball as SportsBasketballIcon,
+} from "@mui/icons-material"
+import { Box, Button, Card, CardContent, Chip, Link, Stack, Typography } from "@mui/material"
 import NextLink from "next/link"
+import { useState } from "react"
+import { getOpenPoolRoles } from "@/lib/pool-request"
 import { hasReboundCounts } from "@/lib/rebounds"
 import type { Game } from "@/lib/storage"
 import { formatDate, formatGameResult } from "@/lib/utils"
 import { OfficialAssigner } from "./official-assigner"
+import { PoolRequestDialog } from "./pool-request-dialog"
 
 export function GameCard({
   game,
@@ -19,6 +26,9 @@ export function GameCard({
   playerStats?: Map<string, number>
   showShotClock?: boolean
 }) {
+  const [poolDialogOpen, setPoolDialogOpen] = useState(false)
+  const openPoolRoles =
+    game.isHomeGame && !isPast ? getOpenPoolRoles(game.officials, showShotClock) : []
   const gameName = `${game.homeTeam} vs. ${game.awayTeam}`
   const reboundHref = `/ottelu/${game.id}?team=${encodeURIComponent(game.teamId)}`
   const hasReboundStats = hasReboundCounts(game.rebounds)
@@ -188,6 +198,27 @@ export function GameCard({
               />
             )}
           </Stack>
+        )}
+
+        {openPoolRoles.length > 0 && (
+          <>
+            <Button
+              size="small"
+              color="inherit"
+              startIcon={<CampaignIcon />}
+              onClick={() => setPoolDialogOpen(true)}
+              data-testid="pool-request-button"
+              sx={{ mt: 1, color: "text.secondary", fontWeight: 400 }}
+            >
+              Kysy poolista
+            </Button>
+            <PoolRequestDialog
+              open={poolDialogOpen}
+              onClose={() => setPoolDialogOpen(false)}
+              game={game}
+              openRoles={openPoolRoles}
+            />
+          </>
         )}
       </CardContent>
     </Card>
