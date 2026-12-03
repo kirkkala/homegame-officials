@@ -46,18 +46,19 @@ const steps = [
   },
   {
     icon: <AssignmentAddIcon />,
-    title: "3. Vahvista vuoro",
+    title: "3. Valitse vuoron tekijä",
     description: `
-      Joukkueenjohtaja tai huoltaja painaa "Vahvista" ja kirjaa, tekeekö
-      vuoron vanhempi itse vai juniori poolista (maksua vastaan). Juniorin
-      nimen voi tarvittaessa lisätä vuorolle myöhemmin.
+      Joukkueenjohtaja tai huoltaja painaa "Valitse tekijä" ja kirjaa, tekeekö
+      vuoron vanhempi itse vai halutaanko vuorolle tekijä poolista. "Kysy
+      poolista" painikkeella voi generoida kuvan WhatsAppin toimitsijapoolissa
+      jaettavaksi.
     `,
   },
   {
     icon: <CheckCircleIcon />,
     title: "4. Seuraa tilannetta",
     description: `
-      Vihreä = vahvistettu, oranssi = odottaa vahvistusta. Jos vaihdat
+      Vihreä = vahvistettu, oranssi = odottaa vahvistusta tai tekijää poolista. Jos vaihdat
       nimeämistä, sovi siitä etukäteen. Menneet pelit löytyvät valitsemalla
       "Näytä pelatut pelit" listauksessa.
     `,
@@ -78,7 +79,8 @@ export default function KayttoohjeetPage() {
               Mikä tämä on?
             </Typography>
             <Typography sx={{ fontWeight: 500 }}>
-              Nettisivu junnukoriksen joukkueen kotipelien toimitsijavuorojen jakoon ja seurantaan.
+              Nettisivu junnukoriksen joukkueen kotipelien toimitsijavuorojen jakamiseen, seurantaan
+              ja kevyttä levypallotilastointia.
             </Typography>
             <Typography>
               Joukkueenjohtaja voi yhdessä joukkueen vanhempien kanssa jakaa toimitsijavuoroja
@@ -89,7 +91,7 @@ export default function KayttoohjeetPage() {
             <Typography>
               Kirjautuminen tarvitaan vain joukkueenjohtajalta. Vanhemmat vahvistavat omat vuoronsa
               ilman tunnuksia. Vuoron saaneen huoltajan tehtävä on varmistaa, että joku hoitaa sen –
-              itse, toinen vanhempi tai juniori poolista (maksua vastaan).
+              itse, toinen vanhempi tai tekijä poolista (maksua vastaan).
             </Typography>
             <Typography>
               Täällä voi myös seurata myös missä joukkueen ensiapulaukut ovat!
@@ -157,11 +159,11 @@ export default function KayttoohjeetPage() {
             </Stack>
             <Typography>
               Ottelulistasta aukeaa pelisivu &quot;Tilastot&quot;-linkistä. Tilastoinnin voi
-              käynnistää painamalla &quot;Käynnistä&quot; tulostaulun yläpuolelta ja syöttämällä
-              nimesi – sen jälkeen merkitään levypalloja. Jos haluat kirjata myös koreja livenä,
-              avaa &quot;Kirjaa korit&quot; – silloin vain tilastoija voi muuttaa tulosta, ettei
-              kukaan toinen näppäile päälle. Muulloin tuloksen voi syöttää kynä-ikonista, myös pelin
-              jälkeen. Tiedot jäävät talteen jälkikäteen tarkasteltavaksi.
+              käynnistää painamalla &quot;Käynnistä tilastointi&quot; tulostaulun yläpuolelta ja
+              syöttämällä nimesi – sen jälkeen merkitään levypalloja. Jos haluat kirjata myös koreja
+              livenä, avaa &quot;Kirjaa korit&quot; – silloin vain tilastoija voi muuttaa tulosta,
+              ettei kukaan toinen näppäile päälle. Muulloin tuloksen voi syöttää kynä-ikonista, myös
+              pelin jälkeen. Tiedot jäävät talteen jälkikäteen tarkasteltavaksi.
             </Typography>
             <Divider />
             <Typography component="h2" variant="h5">

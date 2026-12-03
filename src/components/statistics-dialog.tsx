@@ -1,16 +1,11 @@
 "use client"
 
-import {
-  Close as CloseIcon,
-  EmojiEvents as EmojiEventsIcon,
-  Leaderboard as LeaderboardIcon,
-} from "@mui/icons-material"
+import { EmojiEvents as EmojiEventsIcon, Leaderboard as LeaderboardIcon } from "@mui/icons-material"
 import {
   Box,
   Dialog,
   DialogContent,
   DialogTitle,
-  IconButton,
   List,
   ListItem,
   ListItemText,
@@ -19,6 +14,7 @@ import {
 } from "@mui/material"
 import type { Game } from "@/lib/storage"
 import { computePlayerStatsArray } from "@/lib/utils"
+import { DialogCloseButton } from "./dialog-close-button"
 
 const MEDAL_COLORS = {
   gold: "#FFD700",
@@ -97,9 +93,7 @@ export function StatisticsDialog({
               Toimitsijavuorotilasto
             </Typography>
           </Stack>
-          <IconButton aria-label="Sulje" onClick={onClose} size="small">
-            <CloseIcon />
-          </IconButton>
+          <DialogCloseButton onClick={onClose} />
         </Stack>
       </DialogTitle>
       <DialogContent>

@@ -2,9 +2,9 @@
 
 import {
   AvTimer as AvTimerIcon,
+  Campaign as CampaignIcon,
   CheckCircle as CheckCircleIcon,
   Clear as ClearIcon,
-  Close as CloseIcon,
   ExpandMore as ExpandMoreIcon,
   Group as GroupIcon,
   HourglassEmpty as HourglassEmptyIcon,
@@ -21,6 +21,7 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   Chip,
   CircularProgress,
   Dialog,
@@ -28,7 +29,7 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  IconButton,
+  FormControlLabel,
   InputAdornment,
   List,
   ListItemButton,
@@ -41,16 +42,17 @@ import {
 } from "@mui/material"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type ElementType, type ReactNode, useEffect, useRef, useState } from "react"
+import { isPoolShiftOpen, ROLE_LABELS, type Role } from "@/lib/pool-request"
 import { getPlayers, type OfficialAssignment, type Player, updateOfficial } from "@/lib/storage"
 import { formatDate } from "@/lib/utils"
+import { DialogCloseButton } from "./dialog-close-button"
+import { topAlignedDialogSx } from "./pool-request-dialog"
 
 export const ROLES = {
-  poytakirja: { label: "Pöytäkirja (eSCO)", Icon: LaptopChromebookIcon },
-  kello: { label: "Kello (tulostaulu)", Icon: TimerIcon },
-  hyokkaysaika: { label: "Hyökkäysaika (24 s)", Icon: AvTimerIcon },
+  poytakirja: { label: ROLE_LABELS.poytakirja, Icon: LaptopChromebookIcon },
+  kello: { label: ROLE_LABELS.kello, Icon: TimerIcon },
+  hyokkaysaika: { label: ROLE_LABELS.hyokkaysaika, Icon: AvTimerIcon },
 } as const
-
-export type Role = "poytakirja" | "kello" | "hyokkaysaika"
 
 /** Searchable player list, shared by the initial selection and the "change player" flows. */
 function PlayerPicker({
@@ -213,11 +215,7 @@ function OfficialDialogHeader({
             {label}
           </Typography>
         </Stack>
-        {onClose && (
-          <IconButton size="small" aria-label="Sulje valikko" onClick={onClose}>
-            <CloseIcon sx={{ fontSize: "1rem" }} />
-          </IconButton>
-        )}
+        {onClose && <DialogCloseButton onClick={onClose} />}
       </Stack>
       {action && (
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -249,6 +247,7 @@ export function OfficialAssigner({
   gameDate,
   gameTime,
   playerStats,
+  onAskPool,
 }: {
   gameId: string
   role: Role
@@ -259,12 +258,15 @@ export function OfficialAssigner({
   gameDate: string
   gameTime: string
   playerStats?: Map<string, number>
+  /** Opens the "Kysy poolista" image dialog; only for upcoming home games. */
+  onAskPool?: (role: Role) => void
 }) {
   const queryClient = useQueryClient()
   const [selectionOpen, setSelectionOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [dialogType, setDialogType] = useState<"guardian" | "pool">("guardian")
   const [name, setName] = useState("")
+  const [poolFound, setPoolFound] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [confirmDialog, setConfirmDialog] = useState<{
     open: boolean
@@ -330,17 +332,24 @@ export function OfficialAssigner({
     setDialogType(type)
     setDialogOpen(true)
     setName(getDialogDefaultName(type))
+    setPoolFound(displayAssignment?.handledBy === "pool" && !isPoolShiftOpen(displayAssignment))
   }
 
   const handleConfirm = () => {
     if (assignment) {
       if (dialogType === "guardian" && !name.trim()) return
       setDialogOpen(false)
-      mutation.mutate({
-        ...assignment,
-        handledBy: dialogType,
-        confirmedBy: name.trim() || null,
-      })
+      const { playerName } = assignment
+      mutation.mutate(
+        dialogType === "pool"
+          ? {
+              playerName,
+              handledBy: "pool",
+              confirmedBy: (poolFound && name.trim()) || null,
+              poolTaken: poolFound,
+            }
+          : { playerName, handledBy: "guardian", confirmedBy: name.trim() }
+      )
     }
   }
 
@@ -362,28 +371,31 @@ export function OfficialAssigner({
     setSelectionOpen(false)
     if (!displayAssignment) return
     mutation.mutate({
-      ...displayAssignment,
+      playerName: displayAssignment.playerName,
       handledBy: null,
       confirmedBy: null,
     })
   }
 
-  // Green once a handler is confirmed, amber while still pending/unassigned.
-  const statusColor = isConfirmed ? "success" : "warning"
+  // A free pool shift is not settled yet, so keep it amber like pending.
+  const isPoolOpen = isPoolShiftOpen(displayAssignment)
+  const isSettled = isConfirmed && !isPoolOpen
+  // Green once the shift is settled, amber while still pending/unassigned.
+  const statusColor = isSettled ? "success" : "warning"
 
   const getStatusLabel = () => {
-    if (!displayAssignment?.handledBy) return "Vahvista"
+    if (!displayAssignment?.handledBy) return "Valitse tekijä"
     if (displayAssignment.handledBy === "guardian") {
       return displayAssignment.confirmedBy
     }
-    return displayAssignment.confirmedBy
-      ? `${displayAssignment.confirmedBy} (poolista)`
-      : "Juniori poolista"
+    if (displayAssignment.confirmedBy) return `${displayAssignment.confirmedBy} (poolista)`
+    // Same label free or taken, the color (amber / green) tells the state
+    return "Poolista"
   }
 
   const getActionHeading = () => {
     if (isUnassigned) return "Valitse pelaaja"
-    if (!isConfirmed) return "Vahvista vuoron tekijä"
+    if (!isConfirmed) return "Valitse vuoron tekijä"
     return "Muokkaa toimitsijavuoroa"
   }
 
@@ -393,7 +405,8 @@ export function OfficialAssigner({
     <>
       <Button
         variant="outlined"
-        onClick={() => setSelectionOpen(true)}
+        // A free pool shift goes straight to recording the pool's person, the most common next step
+        onClick={() => (isPoolOpen ? handleOpenDialog("pool") : setSelectionOpen(true))}
         disabled={isBusy}
         startIcon={isBusy ? <CircularProgress size={20} color="inherit" /> : false}
         color={statusColor}
@@ -446,7 +459,7 @@ export function OfficialAssigner({
                 label={getStatusLabel()}
                 size="small"
                 color={statusColor}
-                icon={isConfirmed ? <CheckCircleIcon /> : <HourglassEmptyIcon />}
+                icon={isSettled ? <CheckCircleIcon /> : <HourglassEmptyIcon />}
               />
             )}
           </Stack>
@@ -496,7 +509,7 @@ export function OfficialAssigner({
                 <ListItemIcon>
                   <PersonIcon color="secondary" />
                 </ListItemIcon>
-                <ListItemText>Juniori poolista</ListItemText>
+                <ListItemText>Tekijä poolista</ListItemText>
               </ListItemButton>
             )}
             {displayAssignment?.handledBy === "guardian" && (
@@ -521,8 +534,20 @@ export function OfficialAssigner({
                   <PersonIcon color="secondary" />
                 </ListItemIcon>
                 <ListItemText>
-                  {displayAssignment.confirmedBy ? "Muokkaa juniorin nimeä" : "Lisää juniorin nimi"}
+                  {isPoolOpen ? "Kirjaa tekijä poolista" : "Vaihda tekijän nimi"}
                 </ListItemText>
+              </ListItemButton>
+            )}
+            {displayAssignment?.handledBy === "pool" && (
+              <ListItemButton
+                key="pool-to-guardian"
+                onClick={() => handleOpenDialog("guardian")}
+                data-testid="official-pool-to-guardian"
+              >
+                <ListItemIcon>
+                  <GroupIcon color="primary" />
+                </ListItemIcon>
+                <ListItemText>Vaihda: huoltaja tekee vuoron</ListItemText>
               </ListItemButton>
             )}
             {displayAssignment && isConfirmed && (
@@ -590,7 +615,13 @@ export function OfficialAssigner({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+        sx={topAlignedDialogSx}
+      >
         <Box
           component="form"
           onSubmit={(event) => {
@@ -608,6 +639,7 @@ export function OfficialAssigner({
               gameDate={gameDate}
               gameTime={gameTime}
               gameName={gameName}
+              onClose={() => setDialogOpen(false)}
             />
           </DialogTitle>
           <DialogContent>
@@ -618,41 +650,75 @@ export function OfficialAssigner({
               </Typography>
             ) : (
               <>
-                <Typography variant="body2">
-                  Juniori poolista tekee pelaajan <strong>{assignment?.playerName}</strong>{" "}
-                  toimitsijavuorovastuu <strong>20&nbsp;€</strong> korvausta vastaan.
+                <Typography variant="body2" sx={{ mb: 1 }}>
+                  Juniori poolista hoitaa pelaajan <strong>{assignment?.playerName}</strong>{" "}
+                  toimitsijavuoron <strong>20&nbsp;€</strong> korvausta vastaan.
                 </Typography>
                 <Typography variant="body2">
-                  Jojo pyytää vuoroon tekijän ja huoltaja/vanhempi huolehtii korvauksen maksusta
-                  jojon välityksellä. Maksu menee kokonaisuudessaan toimitsijavuoron tehneelle
-                  juniorille.
+                  Joukkueenjohtaja järjestää vuorolle tekijän ja huolehtii pelaajan vanhemman kanssa
+                  maksun välittämisestä tekijälle.
                 </Typography>
+                {onAskPool && !poolFound && (
+                  // Opens on top of this dialog; closing it returns here.
+                  <Button
+                    variant="outlined"
+                    fullWidth
+                    startIcon={<CampaignIcon />}
+                    onClick={() => onAskPool(role)}
+                    data-testid="official-ask-pool"
+                    sx={{ mt: 2 }}
+                  >
+                    Kysy poolista
+                  </Button>
+                )}
               </>
             )}
-            <TextField
-              autoFocus
-              fullWidth
-              label={
-                dialogType === "guardian"
-                  ? "Huoltajan/vuoron tekijän nimi"
-                  : "Juniorin nimi (valinnainen)"
-              }
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              size="small"
-              slotProps={{ htmlInput: { "data-testid": "official-confirm-input" } }}
-              sx={{ mt: 2 }}
-            />
+            {dialogType === "pool" && (
+              <FormControlLabel
+                sx={{ display: "flex", mt: 1, alignItems: "flex-start" }}
+                control={
+                  <Checkbox checked={poolFound} onChange={(_, checked) => setPoolFound(checked)} />
+                }
+                label={
+                  <Box sx={{ pt: 1 }}>
+                    <Typography>Tekijä vahvistettu (kirjaa nimi)</Typography>
+                  </Box>
+                }
+              />
+            )}
+            {(dialogType === "guardian" || poolFound) && (
+              <TextField
+                autoFocus
+                fullWidth
+                label={dialogType === "guardian" ? "Huoltajan/vuoron tekijän nimi" : "Tekijän nimi"}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                size="small"
+                slotProps={{ htmlInput: { "data-testid": "official-confirm-input" } }}
+                sx={{ mt: 2 }}
+              />
+            )}
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setDialogOpen(false)}>Peruuta</Button>
+            {dialogType === "pool" && (
+              <Button
+                onClick={() => {
+                  setDialogOpen(false)
+                  setSelectionOpen(true)
+                }}
+                data-testid="official-more-options"
+                sx={{ mr: "auto" }}
+              >
+                Muut valinnat
+              </Button>
+            )}
             <Button
               type="submit"
               variant="contained"
               disabled={dialogType === "guardian" && !name.trim()}
               data-testid="official-confirm-submit"
             >
-              Vahvista
+              Tallenna
             </Button>
           </DialogActions>
         </Box>
