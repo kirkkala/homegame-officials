@@ -105,7 +105,7 @@ export async function renderPoolImage({
           }}
         >
           <div style={{ color: "#555" }}>
-            {roles.length > 1 ? "Toimitsijavuorot:" : "Toimitsijavuoro:"}
+            Tarvitaan tekijä:
           </div>
           {roles.map((role) => (
             <div key={role} style={{ fontSize: 36, fontWeight: 700 }}>

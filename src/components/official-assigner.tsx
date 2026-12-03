@@ -681,10 +681,7 @@ export function OfficialAssigner({
                 }
                 label={
                   <Box sx={{ pt: 1 }}>
-                    <Typography>Tekijä löytynyt</Typography>
-                    <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                      Valitse, kun tekijä on löytynyt.
-                    </Typography>
+                    <Typography>Tekijä vahvistettu (kirjaa nimi)</Typography>
                   </Box>
                 }
               />

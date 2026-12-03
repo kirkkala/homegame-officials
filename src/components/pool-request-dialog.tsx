@@ -117,7 +117,7 @@ export function PoolRequestDialog({
       </DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
-          Valitse minkä vuoron tekijän tai tekijät tarvitset ja jaa generoitu kuva WhatsAppin
+          Valitse mihin vuoroon tekijä tai tekijät tarvitaan ja jaa generoitu kuva viestinä WhatsAppin
           toimitsijapooliin.
         </Typography>
         <FormGroup row sx={{ mb: 2 }}>
