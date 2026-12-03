@@ -2,6 +2,7 @@
 
 import {
   AvTimer as AvTimerIcon,
+  Campaign as CampaignIcon,
   CheckCircle as CheckCircleIcon,
   Clear as ClearIcon,
   ExpandMore as ExpandMoreIcon,
@@ -45,6 +46,7 @@ import { isPoolShiftOpen, ROLE_LABELS, type Role } from "@/lib/pool-request"
 import { getPlayers, type OfficialAssignment, type Player, updateOfficial } from "@/lib/storage"
 import { formatDate } from "@/lib/utils"
 import { DialogCloseButton } from "./dialog-close-button"
+import { topAlignedDialogSx } from "./pool-request-dialog"
 
 export const ROLES = {
   poytakirja: { label: ROLE_LABELS.poytakirja, Icon: LaptopChromebookIcon },
@@ -213,7 +215,7 @@ function OfficialDialogHeader({
             {label}
           </Typography>
         </Stack>
-        {onClose && <DialogCloseButton label="Sulje valikko" onClick={onClose} />}
+        {onClose && <DialogCloseButton onClick={onClose} />}
       </Stack>
       {action && (
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -245,6 +247,7 @@ export function OfficialAssigner({
   gameDate,
   gameTime,
   playerStats,
+  onAskPool,
 }: {
   gameId: string
   role: Role
@@ -255,6 +258,8 @@ export function OfficialAssigner({
   gameDate: string
   gameTime: string
   playerStats?: Map<string, number>
+  /** Opens the "Kysy poolista" image dialog; only for upcoming home games. */
+  onAskPool?: (role: Role) => void
 }) {
   const queryClient = useQueryClient()
   const [selectionOpen, setSelectionOpen] = useState(false)
@@ -610,7 +615,13 @@ export function OfficialAssigner({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+        sx={topAlignedDialogSx}
+      >
         <Box
           component="form"
           onSubmit={(event) => {
@@ -628,6 +639,7 @@ export function OfficialAssigner({
               gameDate={gameDate}
               gameTime={gameTime}
               gameName={gameName}
+              onClose={() => setDialogOpen(false)}
             />
           </DialogTitle>
           <DialogContent>
@@ -643,15 +655,27 @@ export function OfficialAssigner({
                   toimitsijavuoron <strong>20&nbsp;€</strong> korvausta vastaan.
                 </Typography>
                 <Typography variant="body2">
-                  Jojo pyytää vuoroon tekijän ja huoltaja/vanhempi huolehtii korvauksen maksusta
-                  jojon välityksellä. Maksu menee kokonaisuudessaan toimitsijavuoron tehneelle
-                  tekijälle.
+                  Joukkueenjohtaja järjestää vuorolle tekijän ja huolehtii pelaajan vanhemman kanssa
+                  maksun välittämisestä tekijälle.
                 </Typography>
+                {onAskPool && !poolFound && (
+                  // Opens on top of this dialog; closing it returns here.
+                  <Button
+                    variant="outlined"
+                    fullWidth
+                    startIcon={<CampaignIcon />}
+                    onClick={() => onAskPool(role)}
+                    data-testid="official-ask-pool"
+                    sx={{ mt: 2 }}
+                  >
+                    Kysy poolista
+                  </Button>
+                )}
               </>
             )}
             {dialogType === "pool" && (
               <FormControlLabel
-                sx={{ mt: 1, alignItems: "flex-start" }}
+                sx={{ display: "flex", mt: 1, alignItems: "flex-start" }}
                 control={
                   <Checkbox checked={poolFound} onChange={(_, checked) => setPoolFound(checked)} />
                 }
@@ -691,7 +715,6 @@ export function OfficialAssigner({
                 Muut valinnat
               </Button>
             )}
-            <Button onClick={() => setDialogOpen(false)}>Peruuta</Button>
             <Button
               type="submit"
               variant="contained"

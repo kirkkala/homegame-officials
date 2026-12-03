@@ -1,7 +1,7 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { GameCard } from "@/components/game-card"
 
@@ -435,17 +435,30 @@ describe("GameCard", () => {
   describe("pool request", () => {
     const openPool = { playerName: "Matti Meikäläinen", handledBy: "pool", confirmedBy: null }
 
-    it("shows the button for an open pool shift", () => {
-      renderGameCard({ date: "2099-01-01", officials: { poytakirja: openPool, kello: null } })
+    it("shows the button for upcoming home games, even without pool shifts", () => {
+      renderGameCard({ date: "2099-01-01" })
       expect(screen.getByTestId("pool-request-button")).toBeInTheDocument()
     })
 
-    it("hides the button when the junior is already named", () => {
-      renderGameCard({
-        date: "2099-01-01",
-        officials: { poytakirja: { ...openPool, confirmedBy: "Teppo" }, kello: null },
-      })
+    it("hides the button for away games", () => {
+      renderGameCard({ date: "2099-01-01", isHomeGame: false })
       expect(screen.queryByTestId("pool-request-button")).not.toBeInTheDocument()
+    })
+
+    it("opens the image dialog from the pool shift dialog", async () => {
+      const user = userEvent.setup()
+      renderGameCard({ date: "2099-01-01", officials: { poytakirja: openPool, kello: null } })
+      await openPoytakirjaMenu(user)
+      await user.click(screen.getByTestId("official-ask-pool"))
+      expect(await screen.findByRole("checkbox", { name: "Pöytäkirja" })).toBeChecked()
+      expect(screen.getByRole("checkbox", { name: "Kello" })).not.toBeChecked()
+
+      // Closing the image dialog returns to the pool shift dialog.
+      await user.click(screen.getByRole("button", { name: "Sulje" }))
+      await waitFor(() =>
+        expect(screen.queryByRole("checkbox", { name: "Kello" })).not.toBeInTheDocument()
+      )
+      expect(screen.getByRole("checkbox", { name: /Tekijä löytynyt/ })).toBeInTheDocument()
     })
 
     it("hides the button for past games", () => {
@@ -456,12 +469,20 @@ describe("GameCard", () => {
       expect(screen.queryByTestId("pool-request-button")).not.toBeInTheDocument()
     })
 
-    it("ignores an open shot clock shift when the shot clock is disabled", () => {
+    it("preselects the free pool shifts in the dialog", async () => {
+      const user = userEvent.setup()
       renderGameCard({
         date: "2099-01-01",
-        officials: { poytakirja: null, kello: null, hyokkaysaika: openPool },
+        officials: { poytakirja: openPool, kello: { ...openPool, confirmedBy: "Teppo" } },
       })
-      expect(screen.queryByTestId("pool-request-button")).not.toBeInTheDocument()
+      await user.click(screen.getByTestId("pool-request-button"))
+      const esco = await screen.findByRole("checkbox", { name: /Pöytäkirja/ })
+      expect(esco).toBeChecked()
+      expect(screen.getByRole("checkbox", { name: /Kello/ })).not.toBeChecked()
+      expect(screen.queryByRole("checkbox", { name: /Hyökkäysaika/ })).not.toBeInTheDocument()
+
+      await user.click(esco)
+      expect(esco).not.toBeChecked()
     })
   })
 })

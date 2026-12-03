@@ -12,7 +12,6 @@ vi.mock("@/lib/pool-image", () => ({
   renderPoolImage: vi.fn(async () => new Response("png")),
 }))
 
-const pool = { playerName: "Aino", handledBy: "pool", confirmedBy: null }
 const game = {
   id: "game-1",
   teamId: "team-1",
@@ -23,12 +22,13 @@ const game = {
   date: "2026-10-07",
   time: "18:30",
   location: "Halli 1",
-  officials: { poytakirja: pool, kello: null },
+  officials: { poytakirja: null, kello: null },
 }
 const team = { id: "team-1", name: "HNMKY U14 tytöt", shotClockEnabled: false }
 
 const params = Promise.resolve({ id: "game-1" })
-const request = () => ({}) as NextRequest
+const request = (roles = "poytakirja,kello,hyokkaysaika") =>
+  ({ nextUrl: new URL(`http://localhost/api/games/game-1/pool-image?r=${roles}`) }) as NextRequest
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -43,34 +43,21 @@ describe("GET /api/games/[id]/pool-image", () => {
     expect(res.status).toBe(404)
   })
 
-  it("includes the shot clock only when the team uses it", async () => {
-    const officials = { poytakirja: pool, kello: null, hyokkaysaika: pool }
-    vi.mocked(getGameById).mockResolvedValue({ ...game, officials } as never)
-    await GET(request(), { params })
+  it("renders the chosen roles in display order, shot clock only when used", async () => {
+    await GET(request("hyokkaysaika,kello,poytakirja,foo"), { params })
     expect(renderPoolImage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ roles: ["poytakirja"] })
+      expect.objectContaining({ teamName: "HNMKY U14 tytöt", roles: ["poytakirja", "kello"] })
     )
     vi.mocked(getTeamById).mockResolvedValue({ ...team, shotClockEnabled: true } as never)
-    await GET(request(), { params })
+    await GET(request("hyokkaysaika,kello,poytakirja"), { params })
     expect(renderPoolImage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ roles: ["poytakirja", "hyokkaysaika"] })
+      expect.objectContaining({ roles: ["poytakirja", "kello", "hyokkaysaika"] })
     )
   })
 
-  it("returns 404 when there are no open pool shifts", async () => {
-    vi.mocked(getGameById).mockResolvedValue({
-      ...game,
-      officials: { poytakirja: { ...pool, confirmedBy: "Eero" }, kello: null },
-    } as never)
-    const res = await GET(request(), { params })
-    expect(res.status).toBe(404)
-  })
-
-  it("renders the image with the team name and open roles", async () => {
-    const res = await GET(request(), { params })
+  it("renders just the game info when no role is chosen", async () => {
+    const res = await GET(request(""), { params })
     expect(res.status).toBe(200)
-    expect(renderPoolImage).toHaveBeenCalledWith(
-      expect.objectContaining({ teamName: "HNMKY U14 tytöt", roles: ["poytakirja"] })
-    )
+    expect(renderPoolImage).toHaveBeenLastCalledWith(expect.objectContaining({ roles: [] }))
   })
 })

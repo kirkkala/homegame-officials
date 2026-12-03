@@ -12,10 +12,10 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const isPoolShiftOpen = (assignment: OfficialAssignment | null | undefined) =>
   assignment?.handledBy === "pool" && !assignment.confirmedBy && !assignment.poolTaken
 
+/** The game's official roles in display order. */
+export const getRoles = (shotClockEnabled: boolean): Role[] =>
+  shotClockEnabled ? ["poytakirja", "kello", "hyokkaysaika"] : ["poytakirja", "kello"]
+
 /** Pool shifts that are still free, in display order. */
-export function getOpenPoolRoles(officials: Game["officials"], shotClockEnabled: boolean): Role[] {
-  const roles: Role[] = shotClockEnabled
-    ? ["poytakirja", "kello", "hyokkaysaika"]
-    : ["poytakirja", "kello"]
-  return roles.filter((role) => isPoolShiftOpen(officials[role]))
-}
+export const getOpenPoolRoles = (officials: Game["officials"], shotClockEnabled: boolean) =>
+  getRoles(shotClockEnabled).filter((role) => isPoolShiftOpen(officials[role]))

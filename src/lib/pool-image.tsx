@@ -7,7 +7,9 @@ import { formatDate } from "./utils"
 // Small enough for a phone screen in a WhatsApp chat.
 const WIDTH = 600
 // Satori needs a fixed height, so estimate it from the content to avoid empty space.
-const BASE_HEIGHT = 315
+const BASE_HEIGHT = 252
+// "Toimitsijavuoro tarjolla:" heading, only when roles are shown.
+const ROLES_HEADING_HEIGHT = 63
 const ROLE_HEIGHT = 56
 const TEAMS_LINE_HEIGHT = 28
 const TEAMS_LINE_CHARS = 46
@@ -17,7 +19,7 @@ const imageHeight = (teamsLine: string, roleCount: number, hasTeamName: boolean)
   BASE_HEIGHT +
   (hasTeamName ? TEAM_NAME_HEIGHT : 0) +
   Math.ceil(teamsLine.length / TEAMS_LINE_CHARS) * TEAMS_LINE_HEIGHT +
-  roleCount * ROLE_HEIGHT
+  (roleCount > 0 ? ROLES_HEADING_HEIGHT + roleCount * ROLE_HEIGHT : 0)
 
 let logoDataUrl: Promise<string> | null = null
 const getLogo = () => {
@@ -93,23 +95,25 @@ export async function renderPoolImage({
         <div style={{ fontSize: 22, color: "#555" }}>{teamsLine}</div>
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          marginTop: 32,
-          gap: 10,
-        }}
-      >
-        <div style={{ color: "#555" }}>
-          {roles.length > 1 ? "Toimitsijavuoroja tarjolla:" : "Toimitsijavuoro tarjolla:"}
-        </div>
-        {roles.map((role) => (
-          <div key={role} style={{ fontSize: 36, fontWeight: 700 }}>
-            {ROLE_LABELS[role]}
+      {roles.length > 0 && (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            marginTop: 32,
+            gap: 10,
+          }}
+        >
+          <div style={{ color: "#555" }}>
+            {roles.length > 1 ? "Toimitsijavuorot:" : "Toimitsijavuoro:"}
           </div>
-        ))}
-      </div>
+          {roles.map((role) => (
+            <div key={role} style={{ fontSize: 36, fontWeight: 700 }}>
+              {ROLE_LABELS[role]}
+            </div>
+          ))}
+        </div>
+      )}
     </div>,
     {
       width: WIDTH,

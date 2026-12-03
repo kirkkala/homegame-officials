@@ -8,7 +8,7 @@ import {
 import { Box, Button, Card, CardContent, Chip, Link, Stack, Typography } from "@mui/material"
 import NextLink from "next/link"
 import { useState } from "react"
-import { getOpenPoolRoles } from "@/lib/pool-request"
+import type { Role } from "@/lib/pool-request"
 import { hasReboundCounts } from "@/lib/rebounds"
 import type { Game } from "@/lib/storage"
 import { formatDate, formatGameResult } from "@/lib/utils"
@@ -26,9 +26,10 @@ export function GameCard({
   playerStats?: Map<string, number>
   showShotClock?: boolean
 }) {
-  const [poolDialogOpen, setPoolDialogOpen] = useState(false)
-  const openPoolRoles =
-    game.isHomeGame && !isPast ? getOpenPoolRoles(game.officials, showShotClock) : []
+  // Role the dialog was opened from, preselected in the image; null = closed.
+  const [poolDialog, setPoolDialog] = useState<{ role?: Role } | null>(null)
+  const canAskPool = game.isHomeGame && !isPast
+  const onAskPool = canAskPool ? (role: Role) => setPoolDialog({ role }) : undefined
   const gameName = `${game.homeTeam} vs. ${game.awayTeam}`
   const reboundHref = `/ottelu/${game.id}?team=${encodeURIComponent(game.teamId)}`
   const hasReboundStats = hasReboundCounts(game.rebounds)
@@ -172,6 +173,7 @@ export function GameCard({
               gameDate={game.date}
               gameTime={game.time}
               playerStats={playerStats}
+              onAskPool={onAskPool}
             />
             <OfficialAssigner
               gameId={game.id}
@@ -183,6 +185,7 @@ export function GameCard({
               gameDate={game.date}
               gameTime={game.time}
               playerStats={playerStats}
+              onAskPool={onAskPool}
             />
             {showShotClock && (
               <OfficialAssigner
@@ -195,29 +198,33 @@ export function GameCard({
                 gameDate={game.date}
                 gameTime={game.time}
                 playerStats={playerStats}
+                onAskPool={onAskPool}
               />
             )}
           </Stack>
         )}
 
-        {openPoolRoles.length > 0 && (
+        {canAskPool && (
           <>
             <Button
               size="small"
               color="inherit"
               startIcon={<CampaignIcon />}
-              onClick={() => setPoolDialogOpen(true)}
+              onClick={() => setPoolDialog({})}
               data-testid="pool-request-button"
-              sx={{ mt: 1, color: "text.secondary", fontWeight: 400 }}
+              sx={{ mt: 2, color: "text.secondary", fontWeight: 400 }}
             >
               Kysy poolista
             </Button>
-            <PoolRequestDialog
-              open={poolDialogOpen}
-              onClose={() => setPoolDialogOpen(false)}
-              game={game}
-              openRoles={openPoolRoles}
-            />
+            {/* Mounted only while open, so role defaults follow the latest shifts. */}
+            {poolDialog && (
+              <PoolRequestDialog
+                onClose={() => setPoolDialog(null)}
+                initialRole={poolDialog.role}
+                game={game}
+                showShotClock={showShotClock}
+              />
+            )}
           </>
         )}
       </CardContent>
