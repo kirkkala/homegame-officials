@@ -66,7 +66,7 @@ export function PoolRequestDialog({
   const imageUrl = `/api/games/${game.id}/pool-image?r=${roles.join(",")}`
   const {
     data: blob,
-    isLoading,
+    isFetching,
     isError,
   } = useQuery({
     queryKey: ["pool-image", imageUrl],
@@ -90,6 +90,8 @@ export function PoolRequestDialog({
   const file = blob ? new File([blob], fileName, { type: "image/png" }) : null
   // Web Share with files: phones (iOS/Android) offer WhatsApp here; hidden where unsupported.
   const canShare = !!file && !!navigator.canShare?.({ files: [file] })
+  // While a new image loads the old one is still shown; don't let it be shared by mistake.
+  const ready = !!objectUrl && !isFetching && !isError
 
   const handleShare = async () => {
     if (!file) return
@@ -136,6 +138,7 @@ export function PoolRequestDialog({
         </FormGroup>
         <Box
           sx={{
+            position: "relative",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -145,9 +148,8 @@ export function PoolRequestDialog({
             p: 2,
           }}
         >
-          {isLoading && <CircularProgress size={28} />}
-          {isError && <Alert severity="error">Kuvan luonti epäonnistui</Alert>}
-          {objectUrl && !isLoading && !isError && (
+          {isError && !isFetching && <Alert severity="error">Kuvan luonti epäonnistui</Alert>}
+          {objectUrl && !isError && (
             // biome-ignore lint/performance/noImgElement: blob URL preview, long-press saves on mobile
             <img
               src={objectUrl}
@@ -160,8 +162,22 @@ export function PoolRequestDialog({
                 border: "1px solid rgba(0, 0, 0, 0.12)",
                 borderRadius: 4,
                 boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
+                opacity: isFetching ? 0.3 : 1,
+                transition: "opacity 0.2s",
               }}
             />
+          )}
+          {isFetching && (
+            <Stack
+              sx={{
+                position: "absolute",
+                inset: 0,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <CircularProgress size={28} aria-label="Kuvaa luodaan" />
+            </Stack>
           )}
         </Box>
         {shareError && (
@@ -173,16 +189,21 @@ export function PoolRequestDialog({
       <DialogActions>
         {/* Phones get the native sheet (save to photos, WhatsApp); a download elsewhere. */}
         {canShare ? (
-          <Button variant="contained" onClick={handleShare} startIcon={<ShareIcon />}>
+          <Button
+            variant="contained"
+            onClick={handleShare}
+            disabled={!ready}
+            startIcon={<ShareIcon />}
+          >
             Jaa kuva
           </Button>
         ) : (
           <Button
             variant="contained"
             component="a"
-            href={objectUrl ?? undefined}
+            href={ready ? (objectUrl ?? undefined) : undefined}
             download={fileName}
-            disabled={!objectUrl}
+            disabled={!ready}
             startIcon={<DownloadIcon />}
           >
             Tallenna
