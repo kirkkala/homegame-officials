@@ -104,9 +104,7 @@ export async function renderPoolImage({
             gap: 10,
           }}
         >
-          <div style={{ color: "#555" }}>
-            Tarvitaan tekijä:
-          </div>
+          <div style={{ color: "#555" }}>Tarvitaan tekijä:</div>
           {roles.map((role) => (
             <div key={role} style={{ fontSize: 36, fontWeight: 700 }}>
               {ROLE_LABELS[role]}

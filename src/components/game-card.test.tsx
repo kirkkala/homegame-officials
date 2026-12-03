@@ -274,7 +274,7 @@ describe("GameCard", () => {
     expect(screen.getByText("Poolista")).toBeInTheDocument()
     await openPoytakirjaMenu(user)
     expect(screen.queryByTestId("official-confirm-input")).not.toBeInTheDocument()
-    await user.click(screen.getByRole("checkbox", { name: /Tekijä löytynyt/ }))
+    await user.click(screen.getByRole("checkbox", { name: /Tekijä vahvistettu/ }))
     expect(screen.getByTestId("official-confirm-input")).toBeInTheDocument()
     await user.click(screen.getByTestId("official-confirm-submit"))
 
@@ -294,7 +294,7 @@ describe("GameCard", () => {
     })
 
     await openPoytakirjaMenu(user)
-    expect(screen.getByRole("checkbox", { name: /Tekijä löytynyt/ })).toBeInTheDocument()
+    expect(screen.getByRole("checkbox", { name: /Tekijä vahvistettu/ })).toBeInTheDocument()
     await user.click(screen.getByTestId("official-more-options"))
     expect(await screen.findByTestId("official-pool-to-guardian")).toBeInTheDocument()
   })
@@ -316,7 +316,7 @@ describe("GameCard", () => {
     expect(screen.getByTestId("official-button-poytakirja")).toHaveClass("MuiButton-colorSuccess")
     await openPoytakirjaMenu(user)
     await user.click(await screen.findByTestId("official-edit-pool"))
-    const found = screen.getByRole("checkbox", { name: /Tekijä löytynyt/ })
+    const found = screen.getByRole("checkbox", { name: /Tekijä vahvistettu/ })
     expect(found).toBeChecked()
     await user.click(found)
     await user.click(screen.getByTestId("official-confirm-submit"))
@@ -395,7 +395,7 @@ describe("GameCard", () => {
     await openPoytakirjaMenu(user)
 
     expect(screen.queryByTestId("official-confirm-input")).not.toBeInTheDocument()
-    await user.click(screen.getByRole("checkbox", { name: /Tekijä löytynyt/ }))
+    await user.click(screen.getByRole("checkbox", { name: /Tekijä vahvistettu/ }))
     expect(await screen.findByTestId("official-confirm-input")).toBeInTheDocument()
     expect(screen.getByTestId("official-confirm-submit")).toBeEnabled()
   })
@@ -458,7 +458,7 @@ describe("GameCard", () => {
       await waitFor(() =>
         expect(screen.queryByRole("checkbox", { name: "Kello" })).not.toBeInTheDocument()
       )
-      expect(screen.getByRole("checkbox", { name: /Tekijä löytynyt/ })).toBeInTheDocument()
+      expect(screen.getByRole("checkbox", { name: /Tekijä vahvistettu/ })).toBeInTheDocument()
     })
 
     it("hides the button for past games", () => {
