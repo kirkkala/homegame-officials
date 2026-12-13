@@ -123,6 +123,8 @@ const PAGES: PageItem[] = [
 
 export function MainHeader() {
   const pathname = usePathname()
+  // Teams are created in hallinta; offer it in the selector there even when a team is selected
+  const isHallinta = pathname.startsWith("/hallinta")
   const theme = useTheme()
   const showTabLabels = useMediaQuery(theme.breakpoints.up("md"))
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -220,7 +222,7 @@ export function MainHeader() {
                   transformOrigin: "left center",
                 }}
               >
-                <TeamSelector size="small" compact />
+                <TeamSelector size="small" compact showCreateButton={isHallinta} />
               </Box>
             </Box>
 
@@ -319,7 +321,7 @@ export function MainHeader() {
           </Box>
 
           <Box sx={{ p: 2 }}>
-            <TeamSelector fullWidth />
+            <TeamSelector fullWidth showCreateButton={isHallinta} />
           </Box>
 
           <Divider />
