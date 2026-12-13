@@ -1,4 +1,5 @@
 import { z } from "zod/v4"
+import { stripClubPrefix } from "./team-naming"
 
 // Shared string constraints
 const nameString = z.string().min(1).max(100).trim()
@@ -12,8 +13,11 @@ const emailString = z
   .transform((value) => value.trim().toLowerCase())
 
 // Team schemas
+// All teams are HNMKY teams, so the club prefix is left out of team names
+const teamNameString = nameString.transform(stripClubPrefix)
+
 export const createTeamSchema = z.object({
-  name: nameString,
+  name: teamNameString,
 })
 
 // Player schemas
@@ -68,6 +72,7 @@ export const updateGameSchema = z.object({
 
 export const updateTeamSettingsSchema = z
   .object({
+    name: teamNameString.optional(),
     firstAidBagsEnabled: z.boolean().optional(),
     firstAidBagCount: z.number().int().min(1).max(6).optional(),
     shotClockEnabled: z.boolean().optional(),

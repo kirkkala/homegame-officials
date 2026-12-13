@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless"
-import { and, eq } from "drizzle-orm"
+import { and, eq, or } from "drizzle-orm"
 import { drizzle as drizzleNeon } from "drizzle-orm/neon-http"
 import { drizzle as drizzlePg } from "drizzle-orm/node-postgres"
 import { Pool } from "pg"
@@ -45,8 +45,17 @@ export async function getTeamById(id: string) {
   return result[0] || null
 }
 
-export async function createTeam(id: string, name: string) {
-  const result = await db.insert(schema.teams).values({ id, name }).returning()
+/** Finds a team whose slug or internal id (= old slug) matches. */
+export async function getTeamBySlugOrId(slug: string) {
+  const result = await db
+    .select()
+    .from(schema.teams)
+    .where(or(eq(schema.teams.slug, slug), eq(schema.teams.id, slug)))
+  return result[0] || null
+}
+
+export async function createTeam(team: schema.NewTeam) {
+  const result = await db.insert(schema.teams).values(team).returning()
   return result[0]
 }
 
@@ -58,12 +67,16 @@ export async function deleteTeam(id: string) {
 export async function updateTeamSettings(
   id: string,
   settings: {
+    name?: string
     firstAidBagsEnabled?: boolean
     firstAidBagCount?: number
     shotClockEnabled?: boolean
   }
 ) {
   const updateData: Partial<schema.Team> = {}
+  if (settings.name !== undefined) {
+    updateData.name = settings.name
+  }
   if (settings.firstAidBagsEnabled !== undefined) {
     updateData.firstAidBagsEnabled = settings.firstAidBagsEnabled
   }

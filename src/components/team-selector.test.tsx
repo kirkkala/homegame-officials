@@ -143,4 +143,24 @@ describe("TeamSelector", () => {
 
     expect(baseTeamContext.selectTeam).toHaveBeenCalledWith(null)
   })
+
+  it("creates a team from a suggested MyClub name with an added suffix", async () => {
+    const user = userEvent.setup()
+    const createTeam = vi.fn().mockResolvedValue({ id: "pojat-2017-malmi-black" })
+    mockUseTeam.mockReturnValue({ ...baseTeamContext, teams: [], createTeam })
+    renderTeamSelector()
+
+    await user.click(screen.getByTestId("team-create-button"))
+    expect(screen.getByTestId("team-create-submit")).toBeDisabled()
+
+    const input = screen.getByTestId("team-create-input")
+    await user.type(input, "2017 malmi")
+    await user.click(await screen.findByRole("option", { name: "Pojat 2017 Malmi" }))
+    expect(input).toHaveValue("Pojat 2017 Malmi")
+
+    await user.type(input, " Black")
+    await user.click(screen.getByTestId("team-create-submit"))
+
+    expect(createTeam.mock.calls[0][0]).toBe("Pojat 2017 Malmi Black")
+  })
 })

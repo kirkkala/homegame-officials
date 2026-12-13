@@ -13,6 +13,8 @@ export type OfficialAssignment = {
 export type Team = {
   id: string
   name: string
+  // Slug used in URLs; missing on teams not yet backfilled (then id is used)
+  slug?: string | null
   firstAidBagsEnabled?: boolean
   firstAidBagCount?: string
   shotClockEnabled?: boolean
@@ -88,6 +90,7 @@ export async function deleteTeam(id: string): Promise<void> {
 export async function updateTeamSettings(
   teamId: string,
   settings: {
+    name?: string
     firstAidBagsEnabled?: boolean
     firstAidBagCount?: number
     shotClockEnabled?: boolean

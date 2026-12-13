@@ -505,6 +505,26 @@ export default function HallintaPage() {
     },
   })
 
+  // null = not edited, show the saved name
+  const [teamNameInput, setTeamNameInput] = useState<{ teamId: string; value: string } | null>(null)
+  const teamNameValue =
+    teamNameInput && teamNameInput.teamId === selectedTeam?.id
+      ? teamNameInput.value
+      : (selectedTeam?.name ?? "")
+  const teamNameChanged = !!teamNameValue.trim() && teamNameValue.trim() !== selectedTeam?.name
+
+  const updateTeamNameMutation = useMutation({
+    mutationFn: (name: string) => updateTeamSettings(selectedTeam!.id, { name }),
+    onSuccess: async () => {
+      await refreshTeams()
+      setTeamNameInput(null)
+      setSnackbar({ type: "success", message: "Joukkueen nimi päivitetty" })
+    },
+    onError: () => {
+      setSnackbar({ type: "error", message: "Nimen päivitys epäonnistui" })
+    },
+  })
+
   const updateShotClockMutation = useMutation({
     mutationFn: (shotClockEnabled: boolean) =>
       updateTeamSettings(selectedTeam!.id, { shotClockEnabled }),
@@ -878,6 +898,37 @@ export default function HallintaPage() {
                     </Typography>
                     <Box>
                       <Typography component="h3" variant="h6" gutterBottom>
+                        Joukkueen nimi
+                      </Typography>
+                      <Stack direction="row" sx={{ gap: 1, alignItems: "flex-start" }}>
+                        <TextField
+                          size="small"
+                          sx={{ flexGrow: 1, maxWidth: 480 }}
+                          value={teamNameValue}
+                          helperText="Älä lisää HNMKY -etuliitettä, sovellusta käyttävät vain Namikan joukkueet."
+                          onChange={(e) =>
+                            setTeamNameInput({ teamId: selectedTeam.id, value: e.target.value })
+                          }
+                          slotProps={{
+                            htmlInput: {
+                              maxLength: 100,
+                              "aria-label": "Joukkueen nimi",
+                              "data-testid": "team-name-input",
+                            },
+                          }}
+                        />
+                        <Button
+                          variant="contained"
+                          disabled={!teamNameChanged || updateTeamNameMutation.isPending}
+                          onClick={() => updateTeamNameMutation.mutate(teamNameValue.trim())}
+                          data-testid="team-name-save"
+                        >
+                          Tallenna
+                        </Button>
+                      </Stack>
+                    </Box>
+                    <Box>
+                      <Typography component="h3" variant="h6" gutterBottom>
                         Ensiapulaukut
                       </Typography>
                       <FormControlLabel
@@ -1046,6 +1097,15 @@ export default function HallintaPage() {
                   <Box sx={{ mt: 3, pt: 2, borderTop: 1, borderColor: "divider" }}>
                     <Typography component="h3" variant="h6" gutterBottom>
                       Danger zone
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                      }}
+                    >
+                      Poista joukkue applikaatiosta. Toimintoa ei voi perua, kaikki joukkueen tiedot
+                      poistetaan pysyvästi.
                     </Typography>
                     <Button
                       color="error"

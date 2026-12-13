@@ -3,6 +3,7 @@
 import { Add as AddIcon, Clear as RemoveIcon } from "@mui/icons-material"
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   CircularProgress,
@@ -23,6 +24,7 @@ import { alpha } from "@mui/material/styles"
 import { useMutation } from "@tanstack/react-query"
 import { useSession } from "next-auth/react"
 import { useState } from "react"
+import { MYCLUB_TEAM_NAMES } from "@/lib/team-naming"
 import { useTeam } from "./team-context"
 
 type TeamSelectorProps = {
@@ -165,24 +167,33 @@ export function TeamSelector({
                   : "Joukkueen luonti epäonnistui"}
               </Alert>
             )}
-            <TextField
-              autoFocus
-              fullWidth
-              label="Joukkueen nimi"
-              placeholder="esim. HNMKY T14 Stadi"
-              value={newTeamName}
-              onChange={(e) => {
-                setNewTeamName(e.target.value)
+            <Autocomplete
+              freeSolo
+              options={MYCLUB_TEAM_NAMES}
+              inputValue={newTeamName}
+              onInputChange={(_, value) => {
+                setNewTeamName(value)
                 createMutation.reset()
               }}
-              slotProps={{ htmlInput: { "data-testid": "team-create-input" } }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault()
-                  handleCreateTeam()
-                }
-              }}
-              error={!!createMutation.error}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  autoFocus
+                  fullWidth
+                  label="Joukkueen nimi"
+                  placeholder="esim. Tytöt 2014 Stadi"
+                  helperText="Valitse joukkueesi MyClub-nimi listasta. Lisää tarvittaessa tarkenne, esim. Pojat 2017 Malmi Black. HNMKY-alkua ei tarvita, koska kaikki sovelluksen joukkueet ovat HNMKY:n joukkueita."
+                  slotProps={{
+                    ...params.slotProps,
+                    htmlInput: {
+                      ...params.slotProps.htmlInput,
+                      maxLength: 100,
+                      "data-testid": "team-create-input",
+                    },
+                  }}
+                  error={!!createMutation.error}
+                />
+              )}
             />
             <Typography
               variant="body2"
