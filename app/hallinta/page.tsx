@@ -498,7 +498,7 @@ export default function HallintaPage() {
       updateTeamSettings(selectedTeam!.id, settings),
     onSuccess: () => {
       refreshTeams()
-      setSnackbar({ type: "success", message: "Ensiapulaukut-asetukset päivitetty" })
+      setSnackbar({ type: "success", message: "Ensiapulaukkuseurannan asetus päivitetty" })
     },
     onError: () => {
       setSnackbar({ type: "error", message: "Asetusten päivitys epäonnistui" })
@@ -1730,7 +1730,7 @@ export default function HallintaPage() {
         open={!!snackbar}
         autoHideDuration={5000}
         onClose={() => setSnackbar(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
       >
         <Alert
           severity={snackbar?.type}
