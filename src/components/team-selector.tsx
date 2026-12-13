@@ -18,7 +18,6 @@ import {
   type SelectChangeEvent,
   Stack,
   TextField,
-  Typography,
 } from "@mui/material"
 import { alpha } from "@mui/material/styles"
 import { useMutation } from "@tanstack/react-query"
@@ -182,7 +181,7 @@ export function TeamSelector({
                   fullWidth
                   label="Joukkueen nimi"
                   placeholder="esim. Tytöt 2014 Stadi"
-                  helperText="Valitse joukkueesi MyClub-nimi listasta. Lisää tarvittaessa tarkenne, esim. Pojat 2017 Malmi Black. HNMKY-alkua ei tarvita, koska kaikki sovelluksen joukkueet ovat HNMKY:n joukkueita."
+                  helperText="Valitse joukkueesi nimi listalta. Lisää tarvittaessa tarkenne, esim. Pojat 2017 Malmi Black. HNMKY-alkua ei tarvita, koska kaikki sovellusta käyttävät joukkueet ovat Namikasta."
                   slotProps={{
                     ...params.slotProps,
                     htmlInput: {
@@ -195,15 +194,6 @@ export function TeamSelector({
                 />
               )}
             />
-            <Typography
-              variant="body2"
-              sx={{
-                color: "text.secondary",
-                mt: 2,
-              }}
-            >
-              Joukkueenjohtaja luo joukkueen ja lisää pelaajat sekä ottelut hallintasivulta.
-            </Typography>
           </Box>
         </DialogContent>
         <DialogActions>
