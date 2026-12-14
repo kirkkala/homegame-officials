@@ -123,8 +123,6 @@ const PAGES: PageItem[] = [
 
 export function MainHeader() {
   const pathname = usePathname()
-  // Teams are created in hallinta; offer it in the selector there even when a team is selected
-  const isHallinta = pathname.startsWith("/hallinta")
   const theme = useTheme()
   const showTabLabels = useMediaQuery(theme.breakpoints.up("md"))
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -132,6 +130,10 @@ export function MainHeader() {
   const user = session?.user
   const authLoading = status === "loading"
   const visiblePages = PAGES.filter((page) => !page.requiresAuth || !!user)
+  // A subpage keeps its parent active, e.g. /hallinta/admin -> /hallinta
+  const activePath = visiblePages.find(
+    (page) => pathname === page.path || pathname.startsWith(`${page.path}/`)
+  )?.path
 
   const toggleDrawer = (open: boolean) => () => setDrawerOpen(open)
 
@@ -214,15 +216,8 @@ export function MainHeader() {
                 </Link>
               </Box>
               {/* Desktop: team selector below page name (hidden on mobile - use hamburger menu) */}
-              <Box
-                sx={{
-                  display: { xs: "none", sm: "block" },
-                  mt: 1,
-                  scale: 0.85,
-                  transformOrigin: "left center",
-                }}
-              >
-                <TeamSelector size="small" compact showCreateButton={isHallinta} />
+              <Box sx={{ display: { xs: "none", sm: "block" }, mt: 1 }}>
+                <TeamSelector />
               </Box>
             </Box>
 
@@ -233,11 +228,7 @@ export function MainHeader() {
                 alignItems: "center",
               }}
             >
-              <Tabs
-                value={visiblePages.some((page) => page.path === pathname) ? pathname : false}
-                component="nav"
-                sx={navTabsSx}
-              >
+              <Tabs value={activePath ?? false} component="nav" sx={navTabsSx}>
                 {visiblePages.map((page) => (
                   <Tab
                     key={page.path}
@@ -250,7 +241,7 @@ export function MainHeader() {
                     aria-label={page.label}
                     target={page.openInNewTab ? "_blank" : undefined}
                     rel={page.openInNewTab ? "noopener noreferrer" : undefined}
-                    sx={{ fontWeight: pathname === page.path ? 700 : 400 }}
+                    sx={{ fontWeight: activePath === page.path ? 700 : 400 }}
                   />
                 ))}
                 {!authLoading && user && (
@@ -321,7 +312,7 @@ export function MainHeader() {
           </Box>
 
           <Box sx={{ p: 2 }}>
-            <TeamSelector fullWidth showCreateButton={isHallinta} />
+            <TeamSelector fullWidth />
           </Box>
 
           <Divider />
@@ -329,7 +320,7 @@ export function MainHeader() {
           <List sx={{ pt: 1, "& .MuiListItemButton-root": navListItemSx }}>
             {visiblePages.map((page) => {
               const Icon = page.icon
-              const isActive = pathname === page.path
+              const isActive = activePath === page.path
               return (
                 <ListItem key={page.path} disablePadding>
                   <ListItemButton

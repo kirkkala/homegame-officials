@@ -11,6 +11,10 @@ vi.mock("next-auth/react", () => ({
   useSession: () => mockUseSession(),
 }))
 
+vi.mock("@/components/team-context", () => ({
+  useTeam: () => ({ createTeam: vi.fn() }),
+}))
+
 vi.mock("@/components/header", () => ({
   MainHeader: () => <div data-testid="main-header" />,
 }))

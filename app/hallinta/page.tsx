@@ -55,6 +55,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import NextLink from "next/link"
 import { useSession } from "next-auth/react"
 import { type InputHTMLAttributes, useCallback, useEffect, useRef, useState } from "react"
+import { CreateTeamButton } from "@/components/create-team-button"
 import { Footer } from "@/components/footer"
 import { MainHeader } from "@/components/header"
 import { useTeam } from "@/components/team-context"
@@ -844,7 +845,7 @@ export default function HallintaPage() {
         >
           Joukkueenjohtaja luo joukkueen ja lisää pelaajat sekä kotipelit.
         </Typography>
-        <TeamSelector showCreateButton />
+        <TeamSelector />
         <Button
           component={NextLink}
           href="/kayttoohjeet"
@@ -1513,17 +1514,19 @@ export default function HallintaPage() {
 
   return (
     <PageLayout subtitle={subtitle}>
-      {adminZoneLink && (
+      {user && (
         <Stack
           direction="row"
           sx={{
             alignItems: "center",
+            justifyContent: "space-between",
             flexWrap: "wrap",
             gap: 1,
             mb: 2,
           }}
         >
-          {adminZoneLink}
+          {adminZoneLink || <span />}
+          <CreateTeamButton />
         </Stack>
       )}
       {content}
