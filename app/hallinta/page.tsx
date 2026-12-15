@@ -898,15 +898,24 @@ export default function HallintaPage() {
                       {selectedTeam.name} joukkueen asetukset
                     </Typography>
                     <Box>
-                      <Typography component="h3" variant="h6" gutterBottom>
-                        Joukkueen nimi
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ mb: 2 }}
+                        data-testid="team-slug"
+                      >
+                        Tunniste (ID):{" "}
+                        <Box component="code" sx={{ color: "text.primary" }}>
+                          {selectedTeam.slug ?? selectedTeam.id}
+                        </Box>
                       </Typography>
                       <Stack direction="row" sx={{ gap: 1, alignItems: "flex-start" }}>
                         <TextField
                           size="small"
                           sx={{ flexGrow: 1, maxWidth: 480 }}
                           value={teamNameValue}
-                          helperText="Älä lisää HNMKY -etuliitettä, sovellusta käyttävät vain Namikan joukkueet."
+                          label="Joukkueen nimi"
+                          helperText="Sovelluksessa näytettävä joukkueen nimi. HNMKY-etuliitettä ei tarvita."
                           onChange={(e) =>
                             setTeamNameInput({ teamId: selectedTeam.id, value: e.target.value })
                           }
