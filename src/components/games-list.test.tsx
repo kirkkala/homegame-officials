@@ -1,7 +1,7 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { GamesList } from "@/components/games-list"
 import * as storage from "@/lib/storage"
 
@@ -113,17 +113,46 @@ describe("GamesList", () => {
     expect(screen.queryByTestId("first-aid-summary-mock")).not.toBeInTheDocument()
   })
 
-  it("uses a switch to show past games", async () => {
+  it("shows only upcoming games by default and no switch without past games", async () => {
+    renderGamesList()
+
+    expect(await screen.findByTestId("game-card-g1")).toBeInTheDocument()
+    expect(screen.queryByRole("switch", { name: "Näytä pelatut pelit" })).not.toBeInTheDocument()
+  })
+
+  it("browses past games one month at a time, latest month first", async () => {
     ;(storage.getGames as ReturnType<typeof vi.fn>).mockResolvedValue([
       futureGame,
-      { ...futureGame, id: "g-past", date: "2020-01-01" },
+      { ...futureGame, id: "g-oct", date: "2020-10-17" },
+      { ...futureGame, id: "g-nov", date: "2020-11-07" },
     ])
 
     renderGamesList()
 
-    expect(await screen.findByRole("switch", { name: "Näytä pelatut pelit" })).toBeInTheDocument()
+    expect(await screen.findByTestId("game-card-g1")).toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g-nov")).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("switch", { name: "Näytä pelatut pelit" }))
+
+    expect(screen.getByTestId("game-card-g-nov")).toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g-oct")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g1")).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Loka 2020" }))
+
+    expect(screen.getByTestId("game-card-g-oct")).toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g-nov")).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Kaikki" }))
+
+    expect(screen.getByTestId("game-card-g-oct")).toBeInTheDocument()
+    expect(screen.getByTestId("game-card-g-nov")).toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g1")).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("switch", { name: "Näytä pelatut pelit" }))
+
     expect(screen.getByTestId("game-card-g1")).toBeInTheDocument()
-    expect(screen.queryByTestId("game-card-g-past")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g-oct")).not.toBeInTheDocument()
   })
 
   it("lists home and away games without a home-only filter", async () => {

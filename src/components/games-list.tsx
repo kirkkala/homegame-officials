@@ -9,6 +9,7 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   CircularProgress,
   FormControlLabel,
   IconButton,
@@ -29,18 +30,28 @@ import { GameCard } from "./game-card"
 import { StatisticsDialog } from "./statistics-dialog"
 import { useTeam } from "./team-context"
 
-const PREFS_KEY = "gamesListPreferences"
+const MONTH_NAMES = [
+  "Tammi",
+  "Helmi",
+  "Maalis",
+  "Huhti",
+  "Touko",
+  "Kesä",
+  "Heinä",
+  "Elo",
+  "Syys",
+  "Loka",
+  "Marras",
+  "Joulu",
+]
 
-function readShowPastGames(): boolean {
-  if (typeof window === "undefined") return false
-  try {
-    const raw = localStorage.getItem(PREFS_KEY)
-    if (!raw) return false
-    return JSON.parse(raw).showPastGames === true
-  } catch {
-    return false
-  }
-}
+const ALL_MONTHS = "all"
+
+/** "2026-10-17" -> "2026-10" */
+const monthKey = (date: string) => date.slice(0, 7)
+
+/** "2026-10" -> "Loka 2026" */
+const monthLabel = (key: string) => `${MONTH_NAMES[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`
 
 function TeamToolbar({
   name,
@@ -54,12 +65,20 @@ function TeamToolbar({
   extra?: ReactNode
 }) {
   return (
-    <Stack spacing={1} sx={{ bgcolor: "background.paper", borderRadius: 1, px: 2, py: 1.5 }}>
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={2}
-        sx={{ justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" } }}
-      >
+    <Stack
+      direction={{ xs: "column", sm: "row" }}
+      spacing={2}
+      sx={{
+        justifyContent: "space-between",
+        alignItems: { xs: "stretch", sm: "flex-start" },
+        bgcolor: "background.paper",
+        borderRadius: 1,
+        px: 2,
+        py: 1.5,
+      }}
+    >
+      {/* Desktop padding matches the first aid card's inner padding so the tops line up */}
+      <Stack spacing={1} sx={{ minWidth: 0, p: { xs: 0, sm: 2 } }}>
         <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
           <Typography
             variant="h2"
@@ -78,13 +97,13 @@ function TeamToolbar({
             </IconButton>
           </Tooltip>
         </Stack>
-        {firstAidBagsEnabled && (
-          <Box sx={{ alignSelf: { xs: "stretch", sm: "center" } }}>
-            <FirstAidBagsSummary />
-          </Box>
-        )}
+        {extra}
       </Stack>
-      {extra}
+      {firstAidBagsEnabled && (
+        <Box sx={{ flexShrink: 0 }}>
+          <FirstAidBagsSummary />
+        </Box>
+      )}
     </Stack>
   )
 }
@@ -94,7 +113,8 @@ export function GamesList() {
   const [snackbar, setSnackbar] = useState<string | null>(null)
   const [statsDialogOpen, setStatsDialogOpen] = useState(false)
   const prevDataRef = useRef<string | null>(null)
-  const [showPastGames, setShowPastGames] = useState(readShowPastGames)
+  const [showPastGames, setShowPastGames] = useState(false)
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null)
 
   const {
     data: games = [],
@@ -118,19 +138,23 @@ export function GamesList() {
 
   const rosterPlayerNames = rosterPlayers?.map((p) => p.name)
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ showPastGames }))
-    } catch {
-      // Ignore storage errors
-    }
-  }, [showPastGames])
-
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const isPast = (date: string) => new Date(date) < today
-  const visibleGames = showPastGames ? games : games.filter((game) => !isPast(game.date))
-  const hasPastGames = games.some((game) => isPast(game.date))
+  const pastGames = games.filter((game) => isPast(game.date))
+  const hasPastGames = pastGames.length > 0
+  const showPast = showPastGames && hasPastGames
+  // Past games are browsed one month at a time (latest month by default) or all at once
+  const pastMonths = [...new Set(pastGames.map((game) => monthKey(game.date)))]
+  const selectedMonth =
+    pickedMonth === ALL_MONTHS || (pickedMonth && pastMonths.includes(pickedMonth))
+      ? pickedMonth
+      : pastMonths.at(-1)
+  const visibleGames = showPast
+    ? pastGames.filter(
+        (game) => selectedMonth === ALL_MONTHS || monthKey(game.date) === selectedMonth
+      )
+    : games.filter((game) => !isPast(game.date))
   const playerStats = computePlayerStats(games)
 
   useEffect(() => {
@@ -158,13 +182,27 @@ export function GamesList() {
     )
   }
 
-  const pastGamesToggle = hasPastGames ? (
-    <FormControlLabel
-      control={
-        <Switch checked={showPastGames} onChange={(_, checked) => setShowPastGames(checked)} />
-      }
-      label="Näytä pelatut pelit"
-    />
+  const viewSelector = hasPastGames ? (
+    <Stack spacing={1}>
+      <FormControlLabel
+        control={<Switch checked={showPast} onChange={(_, checked) => setShowPastGames(checked)} />}
+        label="Näytä pelatut pelit"
+      />
+      {showPast && (
+        <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, pb: 0.5 }}>
+          {[...pastMonths, ALL_MONTHS].map((month) => (
+            <Chip
+              key={month}
+              label={month === ALL_MONTHS ? "Kaikki" : monthLabel(month)}
+              color={month === selectedMonth ? "primary" : "default"}
+              variant={month === selectedMonth ? "filled" : "outlined"}
+              aria-pressed={month === selectedMonth}
+              onClick={() => setPickedMonth(month)}
+            />
+          ))}
+        </Stack>
+      )}
+    </Stack>
   ) : undefined
 
   return (
@@ -174,7 +212,7 @@ export function GamesList() {
           name={selectedTeam.name}
           firstAidBagsEnabled={selectedTeam.firstAidBagsEnabled}
           onOpenStats={() => setStatsDialogOpen(true)}
-          extra={pastGamesToggle}
+          extra={viewSelector}
         />
         {games.length === 0 ? (
           <Stack sx={{ alignItems: "center", py: 6 }}>
