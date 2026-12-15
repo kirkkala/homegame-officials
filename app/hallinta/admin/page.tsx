@@ -14,6 +14,7 @@ import {
 import { useQuery } from "@tanstack/react-query"
 import NextLink from "next/link"
 import { useSession } from "next-auth/react"
+import { CreateTeamButton } from "@/components/create-team-button"
 import { Footer } from "@/components/footer"
 import { MainHeader } from "@/components/header"
 import { getUsers } from "@/lib/storage"
@@ -89,15 +90,22 @@ export default function AdminPage() {
         }}
       >
         <Box>
-          <Button
-            component={NextLink}
-            href="/hallinta"
-            size="small"
-            startIcon={<ArrowBackIcon />}
-            sx={{ color: "text.secondary" }}
+          {/* Same top row as on /hallinta: link on the left, create button on the right */}
+          <Stack
+            direction="row"
+            sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}
           >
-            Takaisin joukkueen asetuksiin
-          </Button>
+            <Button
+              component={NextLink}
+              href="/hallinta"
+              size="small"
+              startIcon={<ArrowBackIcon />}
+              sx={{ color: "text.secondary" }}
+            >
+              Takaisin joukkueen asetuksiin
+            </Button>
+            <CreateTeamButton />
+          </Stack>
           <Typography component="h2" variant="h5" sx={{ mt: 1 }}>
             Admin zone
           </Typography>

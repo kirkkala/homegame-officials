@@ -26,25 +26,12 @@ export default function Home() {
               <Typography component="h2" variant="h5">
                 HNMKY kotipelien toimitsijat
               </Typography>
-
-              <Typography>
-                Namikan juniorijoukkueen jojo voi tämän sovelluksen avulla jakaa ja hallinnoida
-                kotipelien toimitsijavuorot yhdessä pelaajien vanhempien kanssa.
-              </Typography>
-              <Typography>
-                Sovelluksesta löytyy myös ratkaisu ensiapulaukkujen seurannalle sekä
-                tilastointitoiminnallisuus levypallovoittojen seurantaan.
-              </Typography>
-              <Typography>
-                Sovelluksen käyttö ei vaadi kirjautumista muilta kuin joukkueenjohtajalta pelien
-                hallinnoimisen osalta.
-              </Typography>
               <Typography>
                 Valitse joukkue tai lue lisää{" "}
                 <Link component={NextLink} href="/kayttoohjeet">
                   käyttöohjeet
                 </Link>{" "}
-                -sivulta. Mikäli joukkueesi ei ole listalla, ota yhteyttä joukkueenjohtajaan.
+                -sivulta. Mikäli joukkueesi ei ole listalla, ota yhteyttä omaan jojoosi.
               </Typography>
               <Box sx={{ pt: 2 }}>
                 <TeamSelector />

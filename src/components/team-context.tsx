@@ -12,6 +12,7 @@ import {
   setSelectedTeamId,
   type Team,
 } from "@/lib/storage"
+import { findTeamBySlugOrId } from "@/lib/team-naming"
 
 type TeamContextType = {
   teams: Team[]
@@ -58,11 +59,12 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     }
   }, [isHallinta, user])
 
+  // The URL carries the slug (or the id until a team has one)
   const updateUrl = useCallback(
-    (teamId: string | null) => {
+    (teamSlug: string | null) => {
       const params = new URLSearchParams(searchParams.toString())
-      if (teamId) {
-        params.set("team", teamId)
+      if (teamSlug) {
+        params.set("team", teamSlug)
         router.replace(`${pathname}?${params.toString()}`, { scroll: false })
       } else {
         params.delete("team")
@@ -85,17 +87,20 @@ export function TeamProvider({ children }: { children: ReactNode }) {
         return
       }
       const loadedTeams = await refreshTeams()
-      const urlTeamId = searchParams.get("team")
+      const urlTeam = searchParams.get("team")
       const storedTeamId = getSelectedTeamId()
 
-      // Priority: URL > localStorage (validate team exists)
-      const findTeam = (id: string | null) => loadedTeams.find((team) => team.id === id)?.id
-      const teamId = findTeam(urlTeamId) ?? findTeam(storedTeamId) ?? null
+      // Priority: URL > localStorage (validate team exists).
+      // The URL value is a slug, or an id from an old shared link — both resolve,
+      // and an old link is rewritten to the current slug.
+      const findTeam = (key: string | null) => findTeamBySlugOrId(loadedTeams, key)
+      const team = findTeam(urlTeam) ?? findTeam(storedTeamId) ?? null
 
-      if (teamId) {
-        setSelectedTeamIdState(teamId)
-        setSelectedTeamId(teamId)
-        if (urlTeamId !== teamId) updateUrl(teamId)
+      if (team) {
+        setSelectedTeamIdState(team.id)
+        setSelectedTeamId(team.id)
+        const slug = team.slug ?? team.id
+        if (urlTeam !== slug) updateUrl(slug)
       } else {
         setSelectedTeamIdState(null)
         setSelectedTeamId(null)
@@ -106,13 +111,18 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     init()
   }, [authLoading, isHallinta, refreshTeams, searchParams, updateUrl, user])
 
-  const selectTeam = useCallback(
-    (teamId: string | null) => {
-      setSelectedTeamIdState(teamId)
-      setSelectedTeamId(teamId)
-      updateUrl(teamId)
+  const applySelection = useCallback(
+    (team: Team | null) => {
+      setSelectedTeamIdState(team?.id ?? null)
+      setSelectedTeamId(team?.id ?? null)
+      updateUrl(team ? (team.slug ?? team.id) : null)
     },
     [updateUrl]
+  )
+
+  const selectTeam = useCallback(
+    (teamId: string | null) => applySelection(teams.find((team) => team.id === teamId) ?? null),
+    [teams, applySelection]
   )
 
   const createTeam = useCallback(
@@ -120,10 +130,10 @@ export function TeamProvider({ children }: { children: ReactNode }) {
       const newTeam = await apiCreateTeam(name)
       setTeams((prev) => [...prev, newTeam])
       // Auto-select the new team
-      selectTeam(newTeam.id)
+      applySelection(newTeam)
       return newTeam
     },
-    [selectTeam]
+    [applySelection]
   )
 
   const deleteTeamHandler = useCallback(

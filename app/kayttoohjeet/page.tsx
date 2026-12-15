@@ -33,7 +33,7 @@ const steps = [
     description: `
       Valitse joukkue yläpalkin valikosta tai kännykällä hampurilaisvalikon alta.
       Selaimesi muistaa valinnan, ja voit jakaa sivun linkin muille vanhemmille -
-      he näkevät linkillä suoraan oikean joukkueen pelit.
+      linkillä saa auki suoraan oman joukkueesi pelit.
     `,
   },
   {
@@ -50,8 +50,8 @@ const steps = [
     description: `
       Joukkueenjohtaja tai huoltaja painaa "Valitse tekijä" ja kirjaa, tekeekö
       vuoron vanhempi itse vai halutaanko vuorolle tekijä poolista. "Kysy
-      poolista" painikkeella voi generoida kuvan WhatsAppin toimitsijapoolissa
-      jaettavaksi.
+      poolista" painikkeella joukkueenjohtaja voi generoida kuvan WhatsAppin
+      toimitsijapoolissa jaettavaksi.
     `,
   },
   {
@@ -59,7 +59,7 @@ const steps = [
     title: "4. Seuraa tilannetta",
     description: `
       Vihreä = vahvistettu, oranssi = odottaa vahvistusta tai tekijää poolista. Jos vaihdat
-      nimeämistä, sovi siitä etukäteen. Menneet pelit löytyvät valitsemalla
+      nimeämistä, sovi siitä etukäteen. Pelatut pelit löytyvät valitsemalla
       "Näytä pelatut pelit" listauksessa.
     `,
   },
@@ -79,22 +79,22 @@ export default function KayttoohjeetPage() {
               Mikä tämä on?
             </Typography>
             <Typography sx={{ fontWeight: 500 }}>
-              Nettisivu junnukoriksen joukkueen kotipelien toimitsijavuorojen jakamiseen, seurantaan
-              ja kevyttä levypallotilastointia.
+              Palvelu HNMKY:n koripallojoukkueiden kotipelien toimitsijavuorojen jakamiseen,
+              ensiapulaukkujen seurantaan ja kevyeen levypallotilastointiin.
             </Typography>
             <Typography>
-              Joukkueenjohtaja voi yhdessä joukkueen vanhempien kanssa jakaa toimitsijavuoroja
-              kauden aikana tämän nettisivun kautta. Kaikki näkevät yhdellä silmäyksellä, että
-              jokaiseen peliin löytyy toimitsijat ja että vuorot jakautuvat tasaisesti joukkueen
-              jäsenien kesken.
+              Vuorot jaetaan yhdessä vanhempien kanssa ilman tunnuksia: vanhemmat vahvistavat omat
+              vuoronsa ja voivat halutessaan pitää levypallotilastoa pelin aikana. Kuka vain voi
+              katsoa, että jokaisessa pelissä on toimitsijat ja että vuorot jakautuvat tasaisesti
+              pelaajien perheiden kesken.
             </Typography>
             <Typography>
-              Kirjautuminen tarvitaan vain joukkueenjohtajalta. Vanhemmat vahvistavat omat vuoronsa
-              ilman tunnuksia. Vuoron saaneen huoltajan tehtävä on varmistaa, että joku hoitaa sen –
-              itse, toinen vanhempi tai tekijä poolista (maksua vastaan).
+              Kirjautuminen on vain joukkueenjohtajalle otteluiden ja pelaajien lisäämistä varten
+              sekä joukkueen sivun asetuksia varten.
             </Typography>
             <Typography>
-              Täällä voi myös seurata myös missä joukkueen ensiapulaukut ovat!
+              Vuoron saanut vanhempi varmistaa, että vuoro hoituu – itse, toisen huoltajan avulla
+              tai ostamalla juniorin poolista (joukkueenjohtaja auttaa järjestelyissä).
             </Typography>
             <Divider />
             <Typography component="h3" variant="h5">
@@ -104,21 +104,24 @@ export default function KayttoohjeetPage() {
               Joukkueenjohtajalle
             </Typography>
             <Typography>
-              Kirjaudu sisään, luo joukkue, lisää pelaajat ja tuo ottelut{" "}
+              Kirjaudu sisään ja luo joukkue, lisää pelaajat sekä tuo ottelut{" "}
               <Link href="https://elsa-myclub.hnmky.fi/" target="_blank" rel="noopener">
                 eLSA → MyClub Muuntaja
               </Link>
-              -excelistä tai kirjoita pelit käsin hallintapaneelissa.
+              :lla luodusta excelistä tai lisää pelit käsin hallintapaneelissa.
             </Typography>
             <Typography>
-              Hallintapaneelista voit laittaa päälle ensiapulaukkujen serannan sekä tarvittaessa 24
-              sekunnin kellon (vanhempien sarjoihin). Oletuksena käytössä on vain pöytäkirja (eSCO)
-              sekä tulostaulu.
+              Hallintapaneelista voit asettaa joukkueen nimen, laittaa päälle ensiapulaukkujen
+              serannan sekä tarvittaessa 24 sekunnin kellon (vanhempien sarjoihin). Oletuksena
+              käytössä on vain pöytäkirja (eSCO) sekä tulostaulu.
             </Typography>
             <Typography component="h4" variant="h6">
               Vanhemmille
             </Typography>
-            <Typography>Kirjautumista ei tarvita – näin etenet:</Typography>
+            <Typography>
+              Kirjautumista ei tarvita, vuorojen jakamisen voi hoitaa joko joukkueenjohtaja tei
+              pelaajien vanhemmat voivat itse "poimia vuoroja" tehtäväksi.
+            </Typography>
             <List className="steps-list">
               {steps.map((step) => (
                 <ListItem key={step.title} className="steps-list-item">

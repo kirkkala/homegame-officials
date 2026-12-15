@@ -55,6 +55,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import NextLink from "next/link"
 import { useSession } from "next-auth/react"
 import { type InputHTMLAttributes, useCallback, useEffect, useRef, useState } from "react"
+import { CreateTeamButton } from "@/components/create-team-button"
 import { Footer } from "@/components/footer"
 import { MainHeader } from "@/components/header"
 import { useTeam } from "@/components/team-context"
@@ -498,10 +499,30 @@ export default function HallintaPage() {
       updateTeamSettings(selectedTeam!.id, settings),
     onSuccess: () => {
       refreshTeams()
-      setSnackbar({ type: "success", message: "Ensiapulaukut-asetukset päivitetty" })
+      setSnackbar({ type: "success", message: "Ensiapulaukkuseurannan asetus päivitetty" })
     },
     onError: () => {
       setSnackbar({ type: "error", message: "Asetusten päivitys epäonnistui" })
+    },
+  })
+
+  // null = not edited, show the saved name
+  const [teamNameInput, setTeamNameInput] = useState<{ teamId: string; value: string } | null>(null)
+  const teamNameValue =
+    teamNameInput && teamNameInput.teamId === selectedTeam?.id
+      ? teamNameInput.value
+      : (selectedTeam?.name ?? "")
+  const teamNameChanged = !!teamNameValue.trim() && teamNameValue.trim() !== selectedTeam?.name
+
+  const updateTeamNameMutation = useMutation({
+    mutationFn: (name: string) => updateTeamSettings(selectedTeam!.id, { name }),
+    onSuccess: async () => {
+      await refreshTeams()
+      setTeamNameInput(null)
+      setSnackbar({ type: "success", message: "Joukkueen nimi päivitetty" })
+    },
+    onError: () => {
+      setSnackbar({ type: "error", message: "Nimen päivitys epäonnistui" })
     },
   })
 
@@ -824,7 +845,7 @@ export default function HallintaPage() {
         >
           Joukkueenjohtaja luo joukkueen ja lisää pelaajat sekä kotipelit.
         </Typography>
-        <TeamSelector showCreateButton />
+        <TeamSelector />
         <Button
           component={NextLink}
           href="/kayttoohjeet"
@@ -876,6 +897,46 @@ export default function HallintaPage() {
                     <Typography component="h2" variant="h5">
                       {selectedTeam.name} joukkueen asetukset
                     </Typography>
+                    <Box>
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ mb: 2 }}
+                        data-testid="team-slug"
+                      >
+                        Tunniste (ID):{" "}
+                        <Box component="code" sx={{ color: "text.primary" }}>
+                          {selectedTeam.slug ?? selectedTeam.id}
+                        </Box>
+                      </Typography>
+                      <Stack direction="row" sx={{ gap: 1, alignItems: "flex-start" }}>
+                        <TextField
+                          size="small"
+                          sx={{ flexGrow: 1, maxWidth: 480 }}
+                          value={teamNameValue}
+                          label="Joukkueen nimi"
+                          helperText="Sovelluksessa näytettävä joukkueen nimi. HNMKY-etuliitettä ei tarvita."
+                          onChange={(e) =>
+                            setTeamNameInput({ teamId: selectedTeam.id, value: e.target.value })
+                          }
+                          slotProps={{
+                            htmlInput: {
+                              maxLength: 100,
+                              "aria-label": "Joukkueen nimi",
+                              "data-testid": "team-name-input",
+                            },
+                          }}
+                        />
+                        <Button
+                          variant="contained"
+                          disabled={!teamNameChanged || updateTeamNameMutation.isPending}
+                          onClick={() => updateTeamNameMutation.mutate(teamNameValue.trim())}
+                          data-testid="team-name-save"
+                        >
+                          Tallenna
+                        </Button>
+                      </Stack>
+                    </Box>
                     <Box>
                       <Typography component="h3" variant="h6" gutterBottom>
                         Ensiapulaukut
@@ -1046,6 +1107,15 @@ export default function HallintaPage() {
                   <Box sx={{ mt: 3, pt: 2, borderTop: 1, borderColor: "divider" }}>
                     <Typography component="h3" variant="h6" gutterBottom>
                       Danger zone
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                      }}
+                    >
+                      Poista joukkue applikaatiosta. Toimintoa ei voi perua, kaikki joukkueen tiedot
+                      poistetaan pysyvästi.
                     </Typography>
                     <Button
                       color="error"
@@ -1453,17 +1523,19 @@ export default function HallintaPage() {
 
   return (
     <PageLayout subtitle={subtitle}>
-      {adminZoneLink && (
+      {user && (
         <Stack
           direction="row"
           sx={{
             alignItems: "center",
+            justifyContent: "space-between",
             flexWrap: "wrap",
             gap: 1,
             mb: 2,
           }}
         >
-          {adminZoneLink}
+          {adminZoneLink || <span />}
+          <CreateTeamButton />
         </Stack>
       )}
       {content}
@@ -1670,7 +1742,7 @@ export default function HallintaPage() {
         open={!!snackbar}
         autoHideDuration={5000}
         onClose={() => setSnackbar(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
       >
         <Alert
           severity={snackbar?.type}
