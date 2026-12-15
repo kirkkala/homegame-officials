@@ -65,21 +65,40 @@ function TeamToolbar({
   extra?: ReactNode
 }) {
   return (
-    <Stack
-      direction={{ xs: "column", sm: "row" }}
-      spacing={2}
+    // Mobile: title and first aid bags on one paper, extra on its own paper below.
+    // Desktop: a single paper with title and extra on the left, bags on the right.
+    <Box
       sx={{
-        justifyContent: "space-between",
-        alignItems: { xs: "stretch", sm: "flex-start" },
-        bgcolor: "background.paper",
+        display: { xs: "flex", sm: "grid" },
+        flexDirection: "column",
+        gridTemplateColumns: "1fr auto",
+        gridTemplateRows: "auto 1fr",
+        gridTemplateAreas: '"title bags" "extra bags"',
+        columnGap: 2,
+        rowGap: { xs: 2, sm: 1 },
+        bgcolor: { sm: "background.paper" },
         borderRadius: 1,
-        px: 2,
-        py: 1.5,
+        px: { sm: 2 },
+        py: { sm: 1.5 },
       }}
     >
-      {/* Desktop padding matches the first aid card's inner padding so the tops line up */}
-      <Stack spacing={1} sx={{ minWidth: 0, p: { xs: 0, sm: 2 } }}>
-        <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
+      {/* A paper on mobile; on desktop its children join the grid directly */}
+      <Box
+        sx={{
+          display: { xs: "flex", sm: "contents" },
+          flexDirection: "column",
+          gap: 2,
+          bgcolor: "background.paper",
+          borderRadius: 1,
+          px: 2,
+          py: 1.5,
+        }}
+      >
+        {/* Desktop padding matches the first aid card's inner padding so the tops line up */}
+        <Stack
+          direction="row"
+          sx={{ gridArea: "title", alignItems: "center", gap: 1, px: { sm: 2 }, pt: { sm: 2 } }}
+        >
           <Typography
             variant="h2"
             sx={{ fontWeight: "bold", fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
@@ -97,14 +116,28 @@ function TeamToolbar({
             </IconButton>
           </Tooltip>
         </Stack>
+        {firstAidBagsEnabled && (
+          <Box sx={{ gridArea: "bags" }}>
+            <FirstAidBagsSummary />
+          </Box>
+        )}
+      </Box>
+      <Box
+        sx={{
+          gridArea: "extra",
+          // Without content there would be an empty paper on mobile
+          display: { xs: extra ? "block" : "none", sm: "block" },
+          minWidth: 0,
+          bgcolor: "background.paper",
+          borderRadius: 1,
+          px: 2,
+          pt: { xs: 1, sm: 0 },
+          pb: { xs: 1, sm: 2 },
+        }}
+      >
         {extra}
-      </Stack>
-      {firstAidBagsEnabled && (
-        <Box sx={{ flexShrink: 0 }}>
-          <FirstAidBagsSummary />
-        </Box>
-      )}
-    </Stack>
+      </Box>
+    </Box>
   )
 }
 
@@ -190,7 +223,7 @@ export function GamesList() {
       />
       {showPast && (
         <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, pb: 0.5 }}>
-          {[...pastMonths, ALL_MONTHS].map((month) => (
+          {[ALL_MONTHS, ...pastMonths].map((month) => (
             <Chip
               key={month}
               label={month === ALL_MONTHS ? "Kaikki" : monthLabel(month)}
