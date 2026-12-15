@@ -1,5 +1,6 @@
 // API-based storage - data is stored in Postgres via API routes
 
+import type { AdminStats } from "@/lib/admin-stats"
 import { parseJsonResponse } from "@/lib/api"
 import type { PublicReboundTracking } from "@/lib/rebounds"
 
@@ -142,6 +143,12 @@ export async function removeTeamManager(teamId: string, email: string): Promise<
 export async function getUsers(): Promise<User[]> {
   const res = await fetch("/api/users")
   return parseJsonResponse<User[]>(res)
+}
+
+// Usage statistics (admin-only)
+export async function getAdminStats(): Promise<AdminStats> {
+  const res = await fetch("/api/admin-stats")
+  return parseJsonResponse<AdminStats>(res)
 }
 
 // Selected team (localStorage for persistence)
