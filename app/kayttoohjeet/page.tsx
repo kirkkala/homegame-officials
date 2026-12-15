@@ -59,8 +59,8 @@ const steps = [
     title: "4. Seuraa tilannetta",
     description: `
       Vihreä = vahvistettu, oranssi = odottaa vahvistusta tai tekijää poolista. Jos vaihdat
-      nimeämistä, sovi siitä etukäteen. Pelatut pelit löytyvät valitsemalla
-      "Näytä pelatut pelit" listauksessa.
+      nimeämistä, sovi siitä etukäteen. Pelatut pelit löytyvät kuukausittain
+      valitsemalla "Näytä pelatut pelit" listauksessa.
     `,
   },
 ]

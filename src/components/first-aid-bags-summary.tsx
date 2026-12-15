@@ -24,7 +24,7 @@ export function FirstAidBagsSummary() {
     <Card variant="elevation" sx={{ boxShadow: "none" }}>
       <CardActionArea component={NextLink} href="/ensiapulaukut">
         <CardContent sx={{ p: { xs: 0, sm: 2 } }}>
-          <Stack spacing={0.5}>
+          <Stack spacing={0.5} sx={{ pb: 1 }}>
             <Stack
               direction="row"
               spacing={1}
@@ -41,7 +41,9 @@ export function FirstAidBagsSummary() {
                 }}
               >
                 <MedicalServicesIcon color="primary" fontSize="small" />
-                <Typography variant="subtitle2">Ensiapulaukut</Typography>
+                <Typography variant="subtitle1" sx={{ fontWeight: "bold" }}>
+                  Ensiapulaukut
+                </Typography>
               </Stack>
               <EditIcon
                 color="action"
@@ -56,7 +58,7 @@ export function FirstAidBagsSummary() {
                   m: 0,
                   pl: 0.5,
                   listStyle: "none",
-                  typography: "body2",
+                  typography: "body1",
                   color: "text.secondary",
                 }}
               >
@@ -70,7 +72,7 @@ export function FirstAidBagsSummary() {
               </Box>
             ) : (
               <Typography
-                variant="caption"
+                variant="body2"
                 sx={{
                   color: "text.secondary",
                   pl: 3,
