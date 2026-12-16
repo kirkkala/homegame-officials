@@ -40,6 +40,7 @@ import { useSession } from "next-auth/react"
 import { useState } from "react"
 import packageJson from "../../package.json"
 import { LogoutButton, logout } from "./logout-button"
+import { SupportButton } from "./support-info"
 import { TeamSelector } from "./team-selector"
 
 type PageItem = {
@@ -276,6 +277,7 @@ export function MainHeader() {
           </Toolbar>
         </Box>
       </AppBar>
+      <SupportButton />
 
       {/* Mobile drawer */}
       <Drawer anchor="left" open={drawerOpen} onClose={toggleDrawer(false)}>
