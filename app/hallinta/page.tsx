@@ -58,6 +58,7 @@ import { type InputHTMLAttributes, useCallback, useEffect, useRef, useState } fr
 import { CreateTeamButton } from "@/components/create-team-button"
 import { Footer } from "@/components/footer"
 import { MainHeader } from "@/components/header"
+import { SeasonSelect } from "@/components/season-select"
 import { useTeam } from "@/components/team-context"
 import { TeamSelector } from "@/components/team-selector"
 import { type ParsedGame, parseExcelFile } from "@/lib/excel-parser"
@@ -76,7 +77,7 @@ import {
   updateGameHomeStatus,
   updateTeamSettings,
 } from "@/lib/storage"
-import { formatDate } from "@/lib/utils"
+import { currentHalfSeason, formatDate, halfSeasonLabel, halfSeasonOf } from "@/lib/utils"
 
 type GameRow = {
   key: string
@@ -226,6 +227,7 @@ export default function HallintaPage() {
   const [managerEmail, setManagerEmail] = useState("")
   const [activeTab, setActiveTab] = useState(0)
   const [importExpanded, setImportExpanded] = useState(false)
+  const [pickedSeason, setPickedSeason] = useState<string | null>(null)
   const [adminEmail, setAdminEmail] = useState<string | null>(null)
   const [confirmDialog, setConfirmDialog] = useState<{
     open: boolean
@@ -316,6 +318,17 @@ export default function HallintaPage() {
     enabled: !!selectedTeam,
   })
 
+  // Games are managed one half season (syksy / kevät) at a time: the ongoing one by default,
+  // else the latest one
+  const gameSeasons = [...new Set(existingGames.map((game) => halfSeasonOf(game.date)))].sort()
+  const defaultSeason = gameSeasons.includes(currentHalfSeason())
+    ? currentHalfSeason()
+    : gameSeasons.at(-1)
+  const selectedSeason =
+    pickedSeason !== null && gameSeasons.includes(pickedSeason) ? pickedSeason : defaultSeason
+  const hasManySeasons = gameSeasons.length > 1
+  const seasonGames = existingGames.filter((game) => halfSeasonOf(game.date) === selectedSeason)
+
   const { data: players = [], isLoading: playersLoading } = useQuery({
     queryKey: ["players", selectedTeam?.id],
     queryFn: () => getPlayers(selectedTeam!.id),
@@ -353,6 +366,8 @@ export default function HallintaPage() {
         message: `Tuotu ${saved.length} ottelua, (${homeGamesCount} kotipeliä)!${skipped > 0 ? ` (${skipped} duplikaattia ohitettu)` : ""}`,
       })
       setParsedGames([])
+      // Show the games that were just imported, e.g. kevät games imported in December
+      if (saved[0]) setPickedSeason(halfSeasonOf(saved[0].date))
       queryClient.invalidateQueries({ queryKey: ["games", selectedTeam?.id] })
     },
     onError: () => {
@@ -361,9 +376,9 @@ export default function HallintaPage() {
   })
 
   const clearGamesMutation = useMutation({
-    mutationFn: () => clearAllGames(selectedTeam!.id),
+    mutationFn: (halfSeason: string) => clearAllGames(selectedTeam!.id, halfSeason),
     onSuccess: () => {
-      setSnackbar({ type: "info", message: "Kaikki ottelut poistettu" })
+      setSnackbar({ type: "info", message: "Ottelut poistettu" })
       queryClient.invalidateQueries({ queryKey: ["games", selectedTeam?.id] })
     },
     onError: () => {
@@ -755,10 +770,14 @@ export default function HallintaPage() {
   ])
 
   const handleClearAll = useCallback(() => {
-    openConfirmDialog("Haluatko varmasti poistaa kaikki ottelut?", () =>
-      clearGamesMutation.mutate()
+    if (selectedSeason === undefined) return
+    openConfirmDialog(
+      `Haluatko varmasti poistaa kaikki ottelut (${halfSeasonLabel(selectedSeason)})?${
+        hasManySeasons ? " Muiden kausien ottelut säilyvät." : ""
+      }`,
+      () => clearGamesMutation.mutate(selectedSeason)
     )
-  }, [clearGamesMutation, openConfirmDialog])
+  }, [clearGamesMutation, openConfirmDialog, selectedSeason, hasManySeasons])
 
   const canSaveEditGame =
     editDialog.homeTeam.trim().length > 0 &&
@@ -1475,8 +1494,18 @@ export default function HallintaPage() {
                         laidasta. Voit myös muokata tai poistaa otteluita.
                       </Typography>
 
+                      {selectedSeason !== undefined && (
+                        <Box sx={{ mb: 2 }}>
+                          <SeasonSelect
+                            seasons={gameSeasons}
+                            value={selectedSeason}
+                            onChange={setPickedSeason}
+                          />
+                        </Box>
+                      )}
+
                       <GamesTable
-                        games={[...existingGames]
+                        games={[...seasonGames]
                           .sort((a, b) => {
                             const dateCompare = a.date.localeCompare(b.date)
                             if (dateCompare !== 0) return dateCompare
@@ -1507,7 +1536,9 @@ export default function HallintaPage() {
                           onClick={handleClearAll}
                           disabled={clearGamesMutation.isPending}
                         >
-                          Poista kaikki ottelut
+                          {selectedSeason !== undefined
+                            ? `Poista kaikki ottelut (${halfSeasonLabel(selectedSeason)})`
+                            : "Poista kaikki ottelut"}
                         </Button>
                       </Box>
                     </>

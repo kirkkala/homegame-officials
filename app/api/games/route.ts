@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { requireAuthUser, requireTeamManager } from "@/lib/auth-api"
 import { createGames, deleteAllGames, deleteGamesByTeam, getGames } from "@/lib/db"
 import { toPublicGame } from "@/lib/rebounds"
+import { isHalfSeason } from "@/lib/utils"
 import { createGamesSchema, validate } from "@/lib/validation"
 
 export async function GET(request: NextRequest) {
@@ -60,7 +61,11 @@ export async function DELETE(request: NextRequest) {
     if (teamId) {
       const auth = await requireTeamManager(request, teamId)
       if ("response" in auth) return auth.response
-      await deleteGamesByTeam(teamId)
+      const halfSeason = request.nextUrl.searchParams.get("halfSeason") ?? undefined
+      if (halfSeason !== undefined && !isHalfSeason(halfSeason)) {
+        return NextResponse.json({ error: "Virheellinen kausi" }, { status: 400 })
+      }
+      await deleteGamesByTeam(teamId, halfSeason)
     } else {
       const auth = await requireAuthUser(request)
       if ("response" in auth) return auth.response

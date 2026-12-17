@@ -186,8 +186,10 @@ export async function saveGames(
   return parseJsonResponse<Game[]>(res)
 }
 
-export async function clearAllGames(teamId?: string): Promise<void> {
-  const url = teamId ? `/api/games?teamId=${teamId}` : "/api/games"
+/** With `halfSeason` (e.g. "2026-2") only the team's games of that half season are deleted. */
+export async function clearAllGames(teamId?: string, halfSeason?: string): Promise<void> {
+  const seasonQuery = halfSeason ? `&halfSeason=${halfSeason}` : ""
+  const url = teamId ? `/api/games?teamId=${teamId}${seasonQuery}` : "/api/games"
   const res = await fetch(url, { method: "DELETE" })
   if (!res.ok) {
     throw new Error("Otteluiden poisto epäonnistui")

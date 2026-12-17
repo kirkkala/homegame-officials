@@ -1,9 +1,10 @@
 import { neon } from "@neondatabase/serverless"
-import { and, eq, or } from "drizzle-orm"
+import { and, eq, gte, lt, or } from "drizzle-orm"
 import { drizzle as drizzleNeon } from "drizzle-orm/neon-http"
 import { drizzle as drizzlePg } from "drizzle-orm/node-postgres"
 import { Pool } from "pg"
 import * as schema from "@/db/schema"
+import { halfSeasonDateRange } from "@/lib/utils"
 
 const connectionString = process.env.POSTGRES_URL ?? ""
 if (!connectionString) {
@@ -330,8 +331,20 @@ export async function deleteGame(id: string) {
   await db.delete(schema.games).where(eq(schema.games.id, id))
 }
 
-export async function deleteGamesByTeam(teamId: string) {
-  await db.delete(schema.games).where(eq(schema.games.teamId, teamId))
+/** With `halfSeason` (see halfSeasonOf) only the games of that half season are deleted. */
+export async function deleteGamesByTeam(teamId: string, halfSeason?: string) {
+  const [from, to] = halfSeason ? halfSeasonDateRange(halfSeason) : []
+  await db
+    .delete(schema.games)
+    .where(
+      from && to
+        ? and(
+            eq(schema.games.teamId, teamId),
+            gte(schema.games.date, from),
+            lt(schema.games.date, to)
+          )
+        : eq(schema.games.teamId, teamId)
+    )
 }
 
 export async function deleteAllGames() {
