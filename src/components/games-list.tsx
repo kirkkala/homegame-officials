@@ -24,9 +24,10 @@ import Link from "next/link"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { liveTeamListQueryOptions } from "@/lib/live-poll-query-options"
 import { getGames, getPlayers } from "@/lib/storage"
-import { computePlayerStats } from "@/lib/utils"
+import { computePlayerStats, currentSeason, halfSeasonOf, seasonLabel, seasonOf } from "@/lib/utils"
 import { FirstAidBagsSummary } from "./first-aid-bags-summary"
 import { GameCard } from "./game-card"
+import { SeasonSelect } from "./season-select"
 import { StatisticsDialog } from "./statistics-dialog"
 import { useTeam } from "./team-context"
 
@@ -147,6 +148,7 @@ export function GamesList() {
   const [statsDialogOpen, setStatsDialogOpen] = useState(false)
   const prevDataRef = useRef<string | null>(null)
   const [showPastGames, setShowPastGames] = useState(false)
+  const [pickedSeason, setPickedSeason] = useState<string | null>(null)
   const [pickedMonth, setPickedMonth] = useState<string | null>(null)
 
   const {
@@ -177,18 +179,26 @@ export function GamesList() {
   const pastGames = games.filter((game) => isPast(game.date))
   const hasPastGames = pastGames.length > 0
   const showPast = showPastGames && hasPastGames
-  // Past games are browsed one month at a time (latest month by default) or all at once
-  const pastMonths = [...new Set(pastGames.map((game) => monthKey(game.date)))]
+  // Past games are browsed one half season (syksy / kevät) at a time (latest by default)...
+  const pastSeasons = [...new Set(pastGames.map((game) => halfSeasonOf(game.date)))]
+  const selectedSeason =
+    pickedSeason !== null && pastSeasons.includes(pickedSeason) ? pickedSeason : pastSeasons.at(-1)
+  const seasonPastGames = pastGames.filter((game) => halfSeasonOf(game.date) === selectedSeason)
+  // ...and within it one month at a time (latest month by default) or all at once
+  const pastMonths = [...new Set(seasonPastGames.map((game) => monthKey(game.date)))]
   const selectedMonth =
     pickedMonth === ALL_MONTHS || (pickedMonth && pastMonths.includes(pickedMonth))
       ? pickedMonth
       : pastMonths.at(-1)
   const visibleGames = showPast
-    ? pastGames.filter(
+    ? seasonPastGames.filter(
         (game) => selectedMonth === ALL_MONTHS || monthKey(game.date) === selectedMonth
       )
     : games.filter((game) => !isPast(game.date))
-  const playerStats = computePlayerStats(games)
+  // Shift counts cover the whole season (syksy + kevät) and start from zero every July
+  const statsSeason = currentSeason()
+  const statsGames = games.filter((game) => seasonOf(game.date) === statsSeason)
+  const playerStats = computePlayerStats(statsGames)
 
   useEffect(() => {
     if (gamesLoading || !games.length) return
@@ -215,25 +225,34 @@ export function GamesList() {
     )
   }
 
+  const monthChip = (month: string, label: string) => (
+    <Chip
+      key={month}
+      label={label}
+      color={month === selectedMonth ? "primary" : "default"}
+      variant={month === selectedMonth ? "filled" : "outlined"}
+      aria-pressed={month === selectedMonth}
+      onClick={() => setPickedMonth(month)}
+    />
+  )
+
   const viewSelector = hasPastGames ? (
     <Stack spacing={1}>
       <FormControlLabel
         control={<Switch checked={showPast} onChange={(_, checked) => setShowPastGames(checked)} />}
         label="Näytä pelatut pelit"
       />
-      {showPast && (
-        <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, pb: 0.5 }}>
-          {[ALL_MONTHS, ...pastMonths].map((month) => (
-            <Chip
-              key={month}
-              label={month === ALL_MONTHS ? "Kaikki" : monthLabel(month)}
-              color={month === selectedMonth ? "primary" : "default"}
-              variant={month === selectedMonth ? "filled" : "outlined"}
-              aria-pressed={month === selectedMonth}
-              onClick={() => setPickedMonth(month)}
-            />
-          ))}
-        </Stack>
+      {showPast && selectedSeason !== undefined && (
+        <>
+          {/* The season and the chip that shows all of it; months of the season below */}
+          <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+            <SeasonSelect seasons={pastSeasons} value={selectedSeason} onChange={setPickedSeason} />
+            {monthChip(ALL_MONTHS, "Koko kausi")}
+          </Stack>
+          <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1, pb: 0.5 }}>
+            {pastMonths.map((month) => monthChip(month, monthLabel(month)))}
+          </Stack>
+        </>
       )}
     </Stack>
   ) : undefined
@@ -308,7 +327,8 @@ export function GamesList() {
       <StatisticsDialog
         open={statsDialogOpen}
         onClose={() => setStatsDialogOpen(false)}
-        games={games}
+        games={statsGames}
+        season={seasonLabel(statsSeason)}
         rosterPlayerNames={rosterPlayerNames}
       />
     </>

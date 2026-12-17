@@ -60,7 +60,9 @@ const steps = [
     description: `
       Vihreä = vahvistettu, oranssi = odottaa vahvistusta tai tekijää poolista. Jos vaihdat
       nimeämistä, sovi siitä etukäteen. Pelatut pelit löytyvät kuukausittain
-      valitsemalla "Näytä pelatut pelit" listauksessa.
+      valitsemalla "Näytä pelatut pelit" listauksessa. Pelit jaetaan automaattisesti
+      syys- ja kevätkauteen, ja aiempien kausien pelit säilyvät selattavina. Vuorotilasto
+      kattaa koko kauden (syksy ja kevät) ja alkaa nollasta heinäkuussa.
     `,
   },
 ]

@@ -55,6 +55,49 @@ export function formatGameResult(result: GameResult): string {
 }
 
 /**
+ * A season runs from July to June and is identified by its starting year:
+ * "2026-10-17" -> 2026, "2027-03-01" -> 2026.
+ */
+export function seasonOf(date: string): number {
+  const year = Number(date.slice(0, 4))
+  return Number(date.slice(5, 7)) >= 7 ? year : year - 1
+}
+
+export function currentSeason(now = new Date()): number {
+  return now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1
+}
+
+/** 2026 -> "2026–2027" */
+export const seasonLabel = (season: number) => `${season}–${season + 1}`
+
+/**
+ * A season has two halves, syyskausi (July–December) and kevätkausi (January–June). Games are
+ * browsed and managed one half at a time: "2026-10-17" -> "2026-2", "2027-03-01" -> "2027-1".
+ * The keys sort chronologically.
+ */
+export function halfSeasonOf(date: string): string {
+  return `${date.slice(0, 4)}-${Number(date.slice(5, 7)) >= 7 ? 2 : 1}`
+}
+
+export function currentHalfSeason(now = new Date()): string {
+  return `${now.getFullYear()}-${now.getMonth() >= 6 ? 2 : 1}`
+}
+
+/** "2026-2" -> "Syksy 2026", "2027-1" -> "Kevät 2027" */
+export const halfSeasonLabel = (halfSeason: string) =>
+  `${halfSeason.endsWith("-2") ? "Syksy" : "Kevät"} ${halfSeason.slice(0, 4)}`
+
+export const isHalfSeason = (value: string) => /^\d{4}-[12]$/.test(value)
+
+/** First date of the half season and the first date after it: "2026-2" -> ["2026-07-01", "2027-01-01"] */
+export function halfSeasonDateRange(halfSeason: string): [string, string] {
+  const year = Number(halfSeason.slice(0, 4))
+  return halfSeason.endsWith("-2")
+    ? [`${year}-07-01`, `${year + 1}-01-01`]
+    : [`${year}-01-01`, `${year}-07-01`]
+}
+
+/**
  * Computes confirmed shift counts per player from a list of games.
  * Only counts assignments where handledBy is set ("guardian" or "pool").
  */

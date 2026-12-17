@@ -59,6 +59,8 @@ type StatisticsDialogProps = {
   open: boolean
   onClose: () => void
   games: Game[]
+  /** Season the games are from, e.g. "2026–2027" */
+  season?: string
   /** Roster names from hallinta; players with no confirmed shifts appear with count 0 */
   rosterPlayerNames?: string[]
 }
@@ -67,6 +69,7 @@ export function StatisticsDialog({
   open,
   onClose,
   games,
+  season,
   rosterPlayerNames,
 }: StatisticsDialogProps) {
   const stats = computePlayerStatsArray(games, rosterPlayerNames)
@@ -106,7 +109,7 @@ export function StatisticsDialog({
           }}
         >
           Tilasto näyttää kuinka monta toimitsijavuoroa (pöytäkirja, kello tai hyökkäysaika)
-          kullakin pelaajalla on vahvistettuna.
+          kullakin pelaajalla on vahvistettuna{season ? ` kaudella ${season}` : ""}.
         </Typography>
         {stats.length === 0 ? (
           <Box
