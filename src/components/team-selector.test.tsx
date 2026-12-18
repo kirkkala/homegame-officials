@@ -1,49 +1,32 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { TeamSelector } from "@/components/team-selector"
 
 const mockUseTeam = vi.fn()
-const mockUseSession = vi.fn()
 
 vi.mock("@/components/team-context", () => ({
   useTeam: () => mockUseTeam(),
 }))
 
-vi.mock("next-auth/react", () => ({
-  useSession: () => mockUseSession(),
-}))
+const teams = [
+  { id: "pojat-2016-stadi", name: "Pojat 2016 Stadi", createdAt: "2025-01-01" },
+  { id: "tytot-2014-stadi", name: "Tytöt 2014 Stadi", createdAt: "2025-01-02" },
+  { id: "tytot-2016-pakila", name: "Tytöt 2016 Pakila", createdAt: "2025-01-03" },
+]
 
 const baseTeamContext = {
-  teams: [
-    { id: "team-1", name: "HNMKY T14 Stadi", createdAt: "2025-01-01" },
-    { id: "team-2", name: "HNMKY T13", createdAt: "2025-01-02" },
-  ],
-  selectedTeam: { id: "team-1", name: "HNMKY T14 Stadi", createdAt: "2025-01-01" },
+  teams,
+  selectedTeam: teams[0],
   isLoading: false,
   selectTeam: vi.fn(),
-  createTeam: vi.fn(),
-  deleteTeam: vi.fn(),
-  refreshTeams: vi.fn(),
 }
 
-const renderTeamSelector = (props?: React.ComponentProps<typeof TeamSelector>) => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  })
-
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <TeamSelector {...props} />
-    </QueryClientProvider>
-  )
-}
+const getInput = () => within(screen.getByTestId("team-select")).getByRole("combobox")
 
 describe("TeamSelector", () => {
   beforeEach(() => {
-    mockUseSession.mockReturnValue({ data: { user: { name: "Test User" } } })
     mockUseTeam.mockReturnValue(baseTeamContext)
   })
 
@@ -53,93 +36,69 @@ describe("TeamSelector", () => {
 
   it("renders nothing while loading", () => {
     mockUseTeam.mockReturnValue({ ...baseTeamContext, isLoading: true })
-    renderTeamSelector()
+    render(<TeamSelector />)
 
     expect(screen.queryByTestId("team-select")).not.toBeInTheDocument()
-    expect(screen.queryByTestId("team-create-button")).not.toBeInTheDocument()
   })
 
-  it("renders team list and selected value", async () => {
-    renderTeamSelector()
+  it("renders nothing when there are no teams", () => {
+    mockUseTeam.mockReturnValue({ ...baseTeamContext, teams: [], selectedTeam: null })
+    render(<TeamSelector />)
 
-    const select = screen.getByTestId("team-select")
-    const combobox = within(select).getByRole("combobox")
-    fireEvent.mouseDown(combobox)
+    expect(screen.queryByTestId("team-select")).not.toBeInTheDocument()
+  })
 
-    expect(await screen.findByTestId("team-option-team-1")).toBeInTheDocument()
-    expect(screen.getByTestId("team-option-team-2")).toBeInTheDocument()
+  it("shows the selected team and lists all teams when opened", async () => {
+    const user = userEvent.setup()
+    render(<TeamSelector />)
+
+    expect(getInput()).toHaveValue("Pojat 2016 Stadi")
+    await user.click(getInput())
+
+    expect(screen.getAllByRole("option")).toHaveLength(3)
   })
 
   it("updates selection when choosing a team", async () => {
     const user = userEvent.setup()
-    renderTeamSelector()
+    render(<TeamSelector />)
 
-    const select = screen.getByTestId("team-select")
-    const combobox = within(select).getByRole("combobox")
-    fireEvent.mouseDown(combobox)
+    await user.click(getInput())
+    await user.click(screen.getByTestId("team-option-tytot-2014-stadi"))
 
-    const teamOption = await screen.findByTestId("team-option-team-2")
-    await user.click(teamOption)
-
-    expect(baseTeamContext.selectTeam).toHaveBeenCalledWith("team-2")
+    expect(baseTeamContext.selectTeam).toHaveBeenCalledWith("tytot-2014-stadi")
   })
 
-  it("opens create dialog from menu when enabled and user logged in", async () => {
+  it("filters teams by a typed year", async () => {
     const user = userEvent.setup()
-    renderTeamSelector({ showCreateButton: true })
+    mockUseTeam.mockReturnValue({ ...baseTeamContext, selectedTeam: null })
+    render(<TeamSelector />)
 
-    const select = screen.getByTestId("team-select")
-    const combobox = within(select).getByRole("combobox")
-    fireEvent.mouseDown(combobox)
+    await user.type(getInput(), "2016")
 
-    const createOption = await screen.findByTestId("team-option-create")
-    await user.click(createOption)
-
-    expect(await screen.findByTestId("team-create-dialog")).toBeInTheDocument()
-    expect(screen.getByTestId("team-create-input")).toBeInTheDocument()
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Pojat 2016 Stadi",
+      "Tytöt 2016 Pakila",
+    ])
   })
 
-  it("shows create button when no teams", () => {
-    mockUseTeam.mockReturnValue({ ...baseTeamContext, teams: [] })
-    renderTeamSelector()
-
-    expect(screen.getByTestId("team-create-button")).toBeInTheDocument()
-  })
-
-  it("disables create button when user is not logged in", () => {
-    mockUseSession.mockReturnValue({ data: null })
-    mockUseTeam.mockReturnValue({ ...baseTeamContext, teams: [] })
-    renderTeamSelector()
-
-    expect(screen.getByTestId("team-create-button")).toBeDisabled()
-  })
-
-  it("does not show clear option when no team is selected", async () => {
-    mockUseTeam.mockReturnValue({
-      ...baseTeamContext,
-      selectedTeam: null,
-    })
-    renderTeamSelector()
-
-    const select = screen.getByTestId("team-select")
-    const combobox = within(select).getByRole("combobox")
-    fireEvent.mouseDown(combobox)
-
-    expect(await screen.findByTestId("team-option-team-1")).toBeInTheDocument()
-    expect(screen.queryByTestId("team-option-empty")).not.toBeInTheDocument()
-  })
-
-  it("shows clear option when a team is selected and clears on choose", async () => {
+  it("finds teams without typing the accents", async () => {
     const user = userEvent.setup()
-    renderTeamSelector()
+    mockUseTeam.mockReturnValue({ ...baseTeamContext, selectedTeam: null })
+    render(<TeamSelector />)
 
-    const select = screen.getByTestId("team-select")
-    const combobox = within(select).getByRole("combobox")
-    fireEvent.mouseDown(combobox)
+    await user.type(getInput(), "tytot")
 
-    const clearOption = await screen.findByTestId("team-option-empty")
-    expect(clearOption).toBeInTheDocument()
-    await user.click(clearOption)
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Tytöt 2014 Stadi",
+      "Tytöt 2016 Pakila",
+    ])
+  })
+
+  it("clears the selection with the clear button", async () => {
+    const user = userEvent.setup()
+    render(<TeamSelector />)
+
+    await user.click(screen.getByLabelText("Poista valinta"))
 
     expect(baseTeamContext.selectTeam).toHaveBeenCalledWith(null)
   })

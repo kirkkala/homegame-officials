@@ -47,6 +47,17 @@ describe("PATCH /api/teams/[id]", () => {
     expect(updateTeamSettings).not.toHaveBeenCalled()
   })
 
+  it("renames the team", async () => {
+    vi.mocked(getTeamById).mockResolvedValue({ id: "t1" } as never)
+    vi.mocked(requireTeamManager).mockResolvedValue(manager as never)
+    vi.mocked(updateTeamSettings).mockResolvedValue({ id: "t1", name: "Uusi nimi" } as never)
+
+    const res = await PATCH(jsonRequest({ name: "  HNMKY Uusi nimi " }), params("t1"))
+
+    expect(res.status).toBe(200)
+    expect(updateTeamSettings).toHaveBeenCalledWith("t1", { name: "Uusi nimi" })
+  })
+
   it("updates the shot clock setting and returns the team", async () => {
     vi.mocked(getTeamById).mockResolvedValue({ id: "t1" } as never)
     vi.mocked(requireTeamManager).mockResolvedValue(manager as never)

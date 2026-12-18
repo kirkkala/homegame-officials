@@ -55,8 +55,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import NextLink from "next/link"
 import { useSession } from "next-auth/react"
 import { type InputHTMLAttributes, useCallback, useEffect, useRef, useState } from "react"
+import { CreateTeamButton } from "@/components/create-team-button"
 import { Footer } from "@/components/footer"
 import { MainHeader } from "@/components/header"
+import { SeasonSelect } from "@/components/season-select"
 import { useTeam } from "@/components/team-context"
 import { TeamSelector } from "@/components/team-selector"
 import { type ParsedGame, parseExcelFile } from "@/lib/excel-parser"
@@ -75,7 +77,7 @@ import {
   updateGameHomeStatus,
   updateTeamSettings,
 } from "@/lib/storage"
-import { formatDate } from "@/lib/utils"
+import { currentHalfSeason, formatDate, halfSeasonLabel, halfSeasonOf } from "@/lib/utils"
 
 type GameRow = {
   key: string
@@ -225,6 +227,7 @@ export default function HallintaPage() {
   const [managerEmail, setManagerEmail] = useState("")
   const [activeTab, setActiveTab] = useState(0)
   const [importExpanded, setImportExpanded] = useState(false)
+  const [pickedSeason, setPickedSeason] = useState<string | null>(null)
   const [adminEmail, setAdminEmail] = useState<string | null>(null)
   const [confirmDialog, setConfirmDialog] = useState<{
     open: boolean
@@ -315,6 +318,17 @@ export default function HallintaPage() {
     enabled: !!selectedTeam,
   })
 
+  // Games are managed one half season (syksy / kevät) at a time: the ongoing one by default,
+  // else the latest one
+  const gameSeasons = [...new Set(existingGames.map((game) => halfSeasonOf(game.date)))].sort()
+  const defaultSeason = gameSeasons.includes(currentHalfSeason())
+    ? currentHalfSeason()
+    : gameSeasons.at(-1)
+  const selectedSeason =
+    pickedSeason !== null && gameSeasons.includes(pickedSeason) ? pickedSeason : defaultSeason
+  const hasManySeasons = gameSeasons.length > 1
+  const seasonGames = existingGames.filter((game) => halfSeasonOf(game.date) === selectedSeason)
+
   const { data: players = [], isLoading: playersLoading } = useQuery({
     queryKey: ["players", selectedTeam?.id],
     queryFn: () => getPlayers(selectedTeam!.id),
@@ -352,6 +366,8 @@ export default function HallintaPage() {
         message: `Tuotu ${saved.length} ottelua, (${homeGamesCount} kotipeliä)!${skipped > 0 ? ` (${skipped} duplikaattia ohitettu)` : ""}`,
       })
       setParsedGames([])
+      // Show the games that were just imported, e.g. kevät games imported in December
+      if (saved[0]) setPickedSeason(halfSeasonOf(saved[0].date))
       queryClient.invalidateQueries({ queryKey: ["games", selectedTeam?.id] })
     },
     onError: () => {
@@ -360,9 +376,9 @@ export default function HallintaPage() {
   })
 
   const clearGamesMutation = useMutation({
-    mutationFn: () => clearAllGames(selectedTeam!.id),
+    mutationFn: (halfSeason: string) => clearAllGames(selectedTeam!.id, halfSeason),
     onSuccess: () => {
-      setSnackbar({ type: "info", message: "Kaikki ottelut poistettu" })
+      setSnackbar({ type: "info", message: "Ottelut poistettu" })
       queryClient.invalidateQueries({ queryKey: ["games", selectedTeam?.id] })
     },
     onError: () => {
@@ -498,10 +514,30 @@ export default function HallintaPage() {
       updateTeamSettings(selectedTeam!.id, settings),
     onSuccess: () => {
       refreshTeams()
-      setSnackbar({ type: "success", message: "Ensiapulaukut-asetukset päivitetty" })
+      setSnackbar({ type: "success", message: "Ensiapulaukkuseurannan asetus päivitetty" })
     },
     onError: () => {
       setSnackbar({ type: "error", message: "Asetusten päivitys epäonnistui" })
+    },
+  })
+
+  // null = not edited, show the saved name
+  const [teamNameInput, setTeamNameInput] = useState<{ teamId: string; value: string } | null>(null)
+  const teamNameValue =
+    teamNameInput && teamNameInput.teamId === selectedTeam?.id
+      ? teamNameInput.value
+      : (selectedTeam?.name ?? "")
+  const teamNameChanged = !!teamNameValue.trim() && teamNameValue.trim() !== selectedTeam?.name
+
+  const updateTeamNameMutation = useMutation({
+    mutationFn: (name: string) => updateTeamSettings(selectedTeam!.id, { name }),
+    onSuccess: async () => {
+      await refreshTeams()
+      setTeamNameInput(null)
+      setSnackbar({ type: "success", message: "Joukkueen nimi päivitetty" })
+    },
+    onError: () => {
+      setSnackbar({ type: "error", message: "Nimen päivitys epäonnistui" })
     },
   })
 
@@ -734,10 +770,14 @@ export default function HallintaPage() {
   ])
 
   const handleClearAll = useCallback(() => {
-    openConfirmDialog("Haluatko varmasti poistaa kaikki ottelut?", () =>
-      clearGamesMutation.mutate()
+    if (selectedSeason === undefined) return
+    openConfirmDialog(
+      `Haluatko varmasti poistaa kaikki ottelut (${halfSeasonLabel(selectedSeason)})?${
+        hasManySeasons ? " Muiden kausien ottelut säilyvät." : ""
+      }`,
+      () => clearGamesMutation.mutate(selectedSeason)
     )
-  }, [clearGamesMutation, openConfirmDialog])
+  }, [clearGamesMutation, openConfirmDialog, selectedSeason, hasManySeasons])
 
   const canSaveEditGame =
     editDialog.homeTeam.trim().length > 0 &&
@@ -824,7 +864,7 @@ export default function HallintaPage() {
         >
           Joukkueenjohtaja luo joukkueen ja lisää pelaajat sekä kotipelit.
         </Typography>
-        <TeamSelector showCreateButton />
+        <TeamSelector />
         <Button
           component={NextLink}
           href="/kayttoohjeet"
@@ -876,6 +916,46 @@ export default function HallintaPage() {
                     <Typography component="h2" variant="h5">
                       {selectedTeam.name} joukkueen asetukset
                     </Typography>
+                    <Box>
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ mb: 2 }}
+                        data-testid="team-slug"
+                      >
+                        Tunniste (ID):{" "}
+                        <Box component="code" sx={{ color: "text.primary" }}>
+                          {selectedTeam.slug ?? selectedTeam.id}
+                        </Box>
+                      </Typography>
+                      <Stack direction="row" sx={{ gap: 1, alignItems: "flex-start" }}>
+                        <TextField
+                          size="small"
+                          sx={{ flexGrow: 1, maxWidth: 480 }}
+                          value={teamNameValue}
+                          label="Joukkueen nimi"
+                          helperText="Sovelluksessa näytettävä joukkueen nimi. HNMKY-etuliitettä ei tarvita."
+                          onChange={(e) =>
+                            setTeamNameInput({ teamId: selectedTeam.id, value: e.target.value })
+                          }
+                          slotProps={{
+                            htmlInput: {
+                              maxLength: 100,
+                              "aria-label": "Joukkueen nimi",
+                              "data-testid": "team-name-input",
+                            },
+                          }}
+                        />
+                        <Button
+                          variant="contained"
+                          disabled={!teamNameChanged || updateTeamNameMutation.isPending}
+                          onClick={() => updateTeamNameMutation.mutate(teamNameValue.trim())}
+                          data-testid="team-name-save"
+                        >
+                          Tallenna
+                        </Button>
+                      </Stack>
+                    </Box>
                     <Box>
                       <Typography component="h3" variant="h6" gutterBottom>
                         Ensiapulaukut
@@ -1046,6 +1126,15 @@ export default function HallintaPage() {
                   <Box sx={{ mt: 3, pt: 2, borderTop: 1, borderColor: "divider" }}>
                     <Typography component="h3" variant="h6" gutterBottom>
                       Danger zone
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary",
+                      }}
+                    >
+                      Poista joukkue applikaatiosta. Toimintoa ei voi perua, kaikki joukkueen tiedot
+                      poistetaan pysyvästi.
                     </Typography>
                     <Button
                       color="error"
@@ -1405,8 +1494,18 @@ export default function HallintaPage() {
                         laidasta. Voit myös muokata tai poistaa otteluita.
                       </Typography>
 
+                      {selectedSeason !== undefined && (
+                        <Box sx={{ mb: 2 }}>
+                          <SeasonSelect
+                            seasons={gameSeasons}
+                            value={selectedSeason}
+                            onChange={setPickedSeason}
+                          />
+                        </Box>
+                      )}
+
                       <GamesTable
-                        games={[...existingGames]
+                        games={[...seasonGames]
                           .sort((a, b) => {
                             const dateCompare = a.date.localeCompare(b.date)
                             if (dateCompare !== 0) return dateCompare
@@ -1437,7 +1536,9 @@ export default function HallintaPage() {
                           onClick={handleClearAll}
                           disabled={clearGamesMutation.isPending}
                         >
-                          Poista kaikki ottelut
+                          {selectedSeason !== undefined
+                            ? `Poista kaikki ottelut (${halfSeasonLabel(selectedSeason)})`
+                            : "Poista kaikki ottelut"}
                         </Button>
                       </Box>
                     </>
@@ -1453,17 +1554,19 @@ export default function HallintaPage() {
 
   return (
     <PageLayout subtitle={subtitle}>
-      {adminZoneLink && (
+      {user && (
         <Stack
           direction="row"
           sx={{
             alignItems: "center",
+            justifyContent: "space-between",
             flexWrap: "wrap",
             gap: 1,
             mb: 2,
           }}
         >
-          {adminZoneLink}
+          {adminZoneLink || <span />}
+          <CreateTeamButton />
         </Stack>
       )}
       {content}
@@ -1670,7 +1773,7 @@ export default function HallintaPage() {
         open={!!snackbar}
         autoHideDuration={5000}
         onClose={() => setSnackbar(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
       >
         <Alert
           severity={snackbar?.type}

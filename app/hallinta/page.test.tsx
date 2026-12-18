@@ -322,6 +322,43 @@ describe("HallintaPage", () => {
 
     expect(storage.deleteGame).toHaveBeenCalledWith("g2")
   })
+
+  it("manages games one half season at a time and deletes only the selected one", async () => {
+    const user = userEvent.setup()
+    const game = {
+      teamId: "team-1",
+      divisionId: "II div.",
+      homeTeam: "ToPo",
+      awayTeam: "HNMKY",
+      isHomeGame: true,
+      time: "18:00",
+      location: "Halli 2",
+      officials: { poytakirja: null, kello: null },
+      createdAt: "2025-01-01",
+    }
+    ;(storage.getGames as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { ...game, id: "g-old", date: "2020-10-17" },
+      { ...game, id: "g-new", date: "2021-02-13" },
+    ])
+    renderHallintaPage()
+
+    await user.click(screen.getByTestId("games-tab"))
+
+    // Neither half season is ongoing, so the latest one is shown
+    expect(await screen.findByTestId("existing-games-delete-g-new")).toBeInTheDocument()
+    expect(screen.queryByTestId("existing-games-delete-g-old")).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("combobox", { name: "Kausi" }))
+    await user.click(screen.getByRole("option", { name: "Syksy 2020" }))
+
+    expect(screen.getByTestId("existing-games-delete-g-old")).toBeInTheDocument()
+    expect(screen.queryByTestId("existing-games-delete-g-new")).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Poista kaikki ottelut (Syksy 2020)" }))
+    await user.click(await screen.findByTestId("confirm-dialog-submit"))
+
+    expect(storage.clearAllGames).toHaveBeenCalledWith("team-1", "2020-2")
+  })
 })
 
 describe("HallintaPage delete team", () => {

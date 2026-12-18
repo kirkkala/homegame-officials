@@ -1,8 +1,16 @@
 import {
   computePlayerStats,
   computePlayerStatsArray,
+  currentHalfSeason,
+  currentSeason,
   formatDate,
   formatGameResult,
+  halfSeasonDateRange,
+  halfSeasonLabel,
+  halfSeasonOf,
+  isHalfSeason,
+  seasonLabel,
+  seasonOf,
   slugify,
 } from "@/lib/utils"
 import { makeGame } from "@/test-utils"
@@ -36,6 +44,47 @@ describe("utils", () => {
 
   it("formats a game result with an en dash", () => {
     expect(formatGameResult({ home: 64, away: 58 })).toBe("64–58")
+  })
+})
+
+describe("seasons", () => {
+  it("runs from July to June and is named by its starting year", () => {
+    expect(seasonOf("2026-07-01")).toBe(2026)
+    expect(seasonOf("2026-12-17")).toBe(2026)
+    expect(seasonOf("2027-06-30")).toBe(2026)
+    expect(seasonOf("2026-06-30")).toBe(2025)
+  })
+
+  it("resolves the ongoing season from a date", () => {
+    expect(currentSeason(new Date(2026, 11, 17))).toBe(2026)
+    expect(currentSeason(new Date(2027, 5, 30))).toBe(2026)
+    expect(currentSeason(new Date(2027, 6, 1))).toBe(2027)
+  })
+
+  it("labels a season with both years", () => {
+    expect(seasonLabel(2026)).toBe("2026–2027")
+  })
+
+  it("splits the season into syksy and kevät", () => {
+    expect(halfSeasonOf("2026-07-01")).toBe("2026-2")
+    expect(halfSeasonOf("2026-12-31")).toBe("2026-2")
+    expect(halfSeasonOf("2027-01-01")).toBe("2027-1")
+    expect(halfSeasonOf("2027-06-30")).toBe("2027-1")
+    expect(currentHalfSeason(new Date(2026, 11, 17))).toBe("2026-2")
+    expect(currentHalfSeason(new Date(2027, 0, 2))).toBe("2027-1")
+    expect(halfSeasonLabel("2026-2")).toBe("Syksy 2026")
+    expect(halfSeasonLabel("2027-1")).toBe("Kevät 2027")
+  })
+
+  it("gives the date range of a half season", () => {
+    expect(halfSeasonDateRange("2026-2")).toEqual(["2026-07-01", "2027-01-01"])
+    expect(halfSeasonDateRange("2027-1")).toEqual(["2027-01-01", "2027-07-01"])
+  })
+
+  it("validates half season keys", () => {
+    expect(isHalfSeason("2026-2")).toBe(true)
+    expect(isHalfSeason("2026-3")).toBe(false)
+    expect(isHalfSeason("2026")).toBe(false)
   })
 })
 

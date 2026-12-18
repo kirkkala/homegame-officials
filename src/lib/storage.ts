@@ -1,5 +1,6 @@
 // API-based storage - data is stored in Postgres via API routes
 
+import type { AdminStats } from "@/lib/admin-stats"
 import { parseJsonResponse } from "@/lib/api"
 import type { PublicReboundTracking } from "@/lib/rebounds"
 
@@ -13,6 +14,8 @@ export type OfficialAssignment = {
 export type Team = {
   id: string
   name: string
+  // Slug used in URLs; missing on teams not yet backfilled (then id is used)
+  slug?: string | null
   firstAidBagsEnabled?: boolean
   firstAidBagCount?: string
   shotClockEnabled?: boolean
@@ -88,6 +91,7 @@ export async function deleteTeam(id: string): Promise<void> {
 export async function updateTeamSettings(
   teamId: string,
   settings: {
+    name?: string
     firstAidBagsEnabled?: boolean
     firstAidBagCount?: number
     shotClockEnabled?: boolean
@@ -141,6 +145,12 @@ export async function getUsers(): Promise<User[]> {
   return parseJsonResponse<User[]>(res)
 }
 
+// Usage statistics (admin-only)
+export async function getAdminStats(): Promise<AdminStats> {
+  const res = await fetch("/api/admin-stats")
+  return parseJsonResponse<AdminStats>(res)
+}
+
 // Selected team (localStorage for persistence)
 const SELECTED_TEAM_KEY = "selectedTeamId"
 
@@ -176,8 +186,10 @@ export async function saveGames(
   return parseJsonResponse<Game[]>(res)
 }
 
-export async function clearAllGames(teamId?: string): Promise<void> {
-  const url = teamId ? `/api/games?teamId=${teamId}` : "/api/games"
+/** With `halfSeason` (e.g. "2026-2") only the team's games of that half season are deleted. */
+export async function clearAllGames(teamId?: string, halfSeason?: string): Promise<void> {
+  const seasonQuery = halfSeason ? `&halfSeason=${halfSeason}` : ""
+  const url = teamId ? `/api/games?teamId=${teamId}${seasonQuery}` : "/api/games"
   const res = await fetch(url, { method: "DELETE" })
   if (!res.ok) {
     throw new Error("Otteluiden poisto epäonnistui")

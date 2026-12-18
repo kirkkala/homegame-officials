@@ -1,7 +1,7 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { GamesList } from "@/components/games-list"
 import * as storage from "@/lib/storage"
 
@@ -17,8 +17,13 @@ vi.mock("@/components/game-card", () => ({
   ),
 }))
 
+const mockStatisticsDialog = vi.fn()
+
 vi.mock("@/components/statistics-dialog", () => ({
-  StatisticsDialog: () => null,
+  StatisticsDialog: (props: { games: { id: string }[] }) => {
+    mockStatisticsDialog(props)
+    return null
+  },
 }))
 
 vi.mock("@/components/first-aid-bags-summary", () => ({
@@ -113,17 +118,95 @@ describe("GamesList", () => {
     expect(screen.queryByTestId("first-aid-summary-mock")).not.toBeInTheDocument()
   })
 
-  it("uses a switch to show past games", async () => {
+  it("shows only upcoming games by default and no switch without past games", async () => {
+    renderGamesList()
+
+    expect(await screen.findByTestId("game-card-g1")).toBeInTheDocument()
+    expect(screen.queryByRole("switch", { name: "Näytä pelatut pelit" })).not.toBeInTheDocument()
+  })
+
+  it("browses past games one month at a time, latest month first", async () => {
     ;(storage.getGames as ReturnType<typeof vi.fn>).mockResolvedValue([
       futureGame,
-      { ...futureGame, id: "g-past", date: "2020-01-01" },
+      { ...futureGame, id: "g-oct", date: "2020-10-17" },
+      { ...futureGame, id: "g-nov", date: "2020-11-07" },
     ])
 
     renderGamesList()
 
-    expect(await screen.findByRole("switch", { name: "Näytä pelatut pelit" })).toBeInTheDocument()
+    expect(await screen.findByTestId("game-card-g1")).toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g-nov")).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("switch", { name: "Näytä pelatut pelit" }))
+
+    expect(screen.getByTestId("game-card-g-nov")).toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g-oct")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g1")).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Loka 2020" }))
+
+    expect(screen.getByTestId("game-card-g-oct")).toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g-nov")).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Koko kausi" }))
+
+    expect(screen.getByTestId("game-card-g-oct")).toBeInTheDocument()
+    expect(screen.getByTestId("game-card-g-nov")).toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g1")).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("switch", { name: "Näytä pelatut pelit" }))
+
     expect(screen.getByTestId("game-card-g1")).toBeInTheDocument()
-    expect(screen.queryByTestId("game-card-g-past")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g-oct")).not.toBeInTheDocument()
+  })
+
+  it("browses past games one half season at a time, latest first", async () => {
+    ;(storage.getGames as ReturnType<typeof vi.fn>).mockResolvedValue([
+      futureGame,
+      { ...futureGame, id: "g-old", date: "2020-03-14" },
+      { ...futureGame, id: "g-new", date: "2020-10-17" },
+    ])
+
+    renderGamesList()
+
+    fireEvent.click(await screen.findByRole("switch", { name: "Näytä pelatut pelit" }))
+
+    expect(screen.getByTestId("game-card-g-new")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Maalis 2020" })).not.toBeInTheDocument()
+
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Kausi" }))
+    fireEvent.click(screen.getByRole("option", { name: "Kevät 2020" }))
+
+    expect(screen.getByTestId("game-card-g-old")).toBeInTheDocument()
+    expect(screen.queryByTestId("game-card-g-new")).not.toBeInTheDocument()
+  })
+
+  it("shows the season select even when past games are from a single half season", async () => {
+    ;(storage.getGames as ReturnType<typeof vi.fn>).mockResolvedValue([
+      futureGame,
+      { ...futureGame, id: "g-oct", date: "2020-10-17" },
+    ])
+
+    renderGamesList()
+
+    fireEvent.click(await screen.findByRole("switch", { name: "Näytä pelatut pelit" }))
+
+    expect(screen.getByRole("combobox", { name: "Kausi" })).toHaveTextContent("Syksy 2020")
+  })
+
+  it("counts shift statistics from the ongoing season only", async () => {
+    const today = new Date().toISOString().slice(0, 10)
+    ;(storage.getGames as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { ...futureGame, id: "g-today", date: today },
+      { ...futureGame, id: "g-old", date: "2020-10-17" },
+    ])
+
+    renderGamesList()
+
+    await screen.findByTestId("game-card-g-today")
+    expect(mockStatisticsDialog).toHaveBeenLastCalledWith(
+      expect.objectContaining({ games: [expect.objectContaining({ id: "g-today" })] })
+    )
   })
 
   it("lists home and away games without a home-only filter", async () => {

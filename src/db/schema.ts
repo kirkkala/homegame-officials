@@ -26,15 +26,24 @@ export type Officials = {
 }
 
 // Teams
-export const teams = pgTable("teams", {
-  id: text("id").primaryKey(), // slug-based ID
-  name: text("name").notNull(),
-  firstAidBagsEnabled: boolean("first_aid_bags_enabled").notNull().default(false),
-  firstAidBagCount: text("first_aid_bag_count").notNull().default("3"), // 1-10
-  // 24-second shot clock official (hyökkäysaika) — only needed for U13 and older
-  shotClockEnabled: boolean("shot_clock_enabled").notNull().default(false),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-})
+export const teams = pgTable(
+  "teams",
+  {
+    // Internal key. For teams created before the naming policy this is the old name-based slug,
+    // which keeps old shared ?team= links working. Never changes.
+    id: text("id").primaryKey(),
+    name: text("name").notNull(), // the team manager can change this
+    // Public slug shown in URLs, e.g. "tytot-2014-stadi". Generated from the name when the
+    // team is created and never changes. Null on teams created before slugs, until backfilled.
+    slug: text("slug"),
+    firstAidBagsEnabled: boolean("first_aid_bags_enabled").notNull().default(false),
+    firstAidBagCount: text("first_aid_bag_count").notNull().default("3"), // 1-10
+    // 24-second shot clock official (hyökkäysaika) — only needed for U13 and older
+    shotClockEnabled: boolean("shot_clock_enabled").notNull().default(false),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("teams_slug_idx").on(table.slug)]
+)
 
 // Users
 export const users = pgTable(

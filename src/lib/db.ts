@@ -1,9 +1,10 @@
 import { neon } from "@neondatabase/serverless"
-import { and, eq } from "drizzle-orm"
+import { and, eq, gte, lt, or } from "drizzle-orm"
 import { drizzle as drizzleNeon } from "drizzle-orm/neon-http"
 import { drizzle as drizzlePg } from "drizzle-orm/node-postgres"
 import { Pool } from "pg"
 import * as schema from "@/db/schema"
+import { halfSeasonDateRange } from "@/lib/utils"
 
 const connectionString = process.env.POSTGRES_URL ?? ""
 if (!connectionString) {
@@ -45,8 +46,17 @@ export async function getTeamById(id: string) {
   return result[0] || null
 }
 
-export async function createTeam(id: string, name: string) {
-  const result = await db.insert(schema.teams).values({ id, name }).returning()
+/** Finds a team whose slug or internal id (= old slug) matches. */
+export async function getTeamBySlugOrId(slug: string) {
+  const result = await db
+    .select()
+    .from(schema.teams)
+    .where(or(eq(schema.teams.slug, slug), eq(schema.teams.id, slug)))
+  return result[0] || null
+}
+
+export async function createTeam(team: schema.NewTeam) {
+  const result = await db.insert(schema.teams).values(team).returning()
   return result[0]
 }
 
@@ -58,12 +68,16 @@ export async function deleteTeam(id: string) {
 export async function updateTeamSettings(
   id: string,
   settings: {
+    name?: string
     firstAidBagsEnabled?: boolean
     firstAidBagCount?: number
     shotClockEnabled?: boolean
   }
 ) {
   const updateData: Partial<schema.Team> = {}
+  if (settings.name !== undefined) {
+    updateData.name = settings.name
+  }
   if (settings.firstAidBagsEnabled !== undefined) {
     updateData.firstAidBagsEnabled = settings.firstAidBagsEnabled
   }
@@ -317,8 +331,20 @@ export async function deleteGame(id: string) {
   await db.delete(schema.games).where(eq(schema.games.id, id))
 }
 
-export async function deleteGamesByTeam(teamId: string) {
-  await db.delete(schema.games).where(eq(schema.games.teamId, teamId))
+/** With `halfSeason` (see halfSeasonOf) only the games of that half season are deleted. */
+export async function deleteGamesByTeam(teamId: string, halfSeason?: string) {
+  const [from, to] = halfSeason ? halfSeasonDateRange(halfSeason) : []
+  await db
+    .delete(schema.games)
+    .where(
+      from && to
+        ? and(
+            eq(schema.games.teamId, teamId),
+            gte(schema.games.date, from),
+            lt(schema.games.date, to)
+          )
+        : eq(schema.games.teamId, teamId)
+    )
 }
 
 export async function deleteAllGames() {

@@ -9,11 +9,16 @@ import {
   Divider,
   Paper,
   Stack,
+  Tab,
+  Tabs,
   Typography,
 } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
 import NextLink from "next/link"
 import { useSession } from "next-auth/react"
+import { useState } from "react"
+import { AdminStats } from "@/components/admin-stats"
+import { CreateTeamButton } from "@/components/create-team-button"
 import { Footer } from "@/components/footer"
 import { MainHeader } from "@/components/header"
 import { getUsers } from "@/lib/storage"
@@ -40,6 +45,7 @@ export default function AdminPage() {
   const user = session?.user
   const authLoading = status === "loading"
   const isAdmin = !!user?.isAdmin
+  const [tab, setTab] = useState<"stats" | "users">("stats")
 
   const { data: users = [], isLoading: usersLoading } = useQuery({
     queryKey: ["users"],
@@ -89,102 +95,122 @@ export default function AdminPage() {
         }}
       >
         <Box>
-          <Button
-            component={NextLink}
-            href="/hallinta"
-            size="small"
-            startIcon={<ArrowBackIcon />}
-            sx={{ color: "text.secondary" }}
+          {/* Same top row as on /hallinta: link on the left, create button on the right */}
+          <Stack
+            direction="row"
+            sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}
           >
-            Takaisin joukkueen asetuksiin
-          </Button>
+            <Button
+              component={NextLink}
+              href="/hallinta"
+              size="small"
+              startIcon={<ArrowBackIcon />}
+              sx={{ color: "text.secondary" }}
+            >
+              Takaisin joukkueen asetuksiin
+            </Button>
+            <CreateTeamButton />
+          </Stack>
           <Typography component="h2" variant="h5" sx={{ mt: 1 }}>
             Admin zone
           </Typography>
         </Box>
 
-        <Paper variant="outlined" sx={{ p: 2 }}>
-          <Stack
-            sx={{
-              gap: 2,
-            }}
-          >
-            <Typography component="h3" variant="h6">
-              Rekisteröityneet käyttäjät ({users.length})
-            </Typography>
-            {usersLoading ? (
-              <Stack
-                sx={{
-                  alignItems: "center",
-                  py: 2,
-                }}
-              >
-                <CircularProgress size={24} />
-              </Stack>
-            ) : users.length === 0 ? (
-              <Typography
-                variant="body2"
-                sx={{
-                  color: "text.secondary",
-                }}
-              >
-                Ei rekisteröityneitä käyttäjiä.
+        <Tabs
+          value={tab}
+          onChange={(_, value) => setTab(value)}
+          sx={{ borderBottom: 1, borderColor: "divider" }}
+        >
+          <Tab value="stats" label="Tilastot" />
+          <Tab value="users" label="Käyttäjät" />
+        </Tabs>
+
+        {tab === "stats" && <AdminStats />}
+
+        {tab === "users" && (
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Stack
+              sx={{
+                gap: 2,
+              }}
+            >
+              <Typography component="h3" variant="h6">
+                Rekisteröityneet käyttäjät ({users.length})
               </Typography>
-            ) : (
-              <Stack divider={<Divider />}>
-                {users.map((u) => (
-                  <Box
-                    key={u.id}
-                    sx={{
-                      py: 1.5,
-                    }}
-                  >
-                    <Typography
+              {usersLoading ? (
+                <Stack
+                  sx={{
+                    alignItems: "center",
+                    py: 2,
+                  }}
+                >
+                  <CircularProgress size={24} />
+                </Stack>
+              ) : users.length === 0 ? (
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: "text.secondary",
+                  }}
+                >
+                  Ei rekisteröityneitä käyttäjiä.
+                </Typography>
+              ) : (
+                <Stack divider={<Divider />}>
+                  {users.map((u) => (
+                    <Box
+                      key={u.id}
                       sx={{
-                        overflowWrap: "anywhere",
+                        py: 1.5,
                       }}
                     >
-                      {u.email}
-                    </Typography>
-                    {u.teams.length > 0 ? (
-                      <Box
-                        component="ul"
-                        sx={{
-                          m: 0,
-                          mt: 0.5,
-                          pl: 2.5,
-                        }}
-                      >
-                        {u.teams.map((t) => (
-                          <Typography
-                            key={t.id}
-                            component="li"
-                            variant="body2"
-                            sx={{
-                              color: "text.secondary",
-                            }}
-                          >
-                            {t.name}
-                          </Typography>
-                        ))}
-                      </Box>
-                    ) : (
                       <Typography
-                        variant="body2"
                         sx={{
-                          mt: 0.5,
-                          color: "text.secondary",
+                          overflowWrap: "anywhere",
                         }}
                       >
-                        ei hallittavia joukkueita
+                        {u.email}
                       </Typography>
-                    )}
-                  </Box>
-                ))}
-              </Stack>
-            )}
-          </Stack>
-        </Paper>
+                      {u.teams.length > 0 ? (
+                        <Box
+                          component="ul"
+                          sx={{
+                            m: 0,
+                            mt: 0.5,
+                            pl: 2.5,
+                          }}
+                        >
+                          {u.teams.map((t) => (
+                            <Typography
+                              key={t.id}
+                              component="li"
+                              variant="body2"
+                              sx={{
+                                color: "text.secondary",
+                              }}
+                            >
+                              {t.name}
+                            </Typography>
+                          ))}
+                        </Box>
+                      ) : (
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            mt: 0.5,
+                            color: "text.secondary",
+                          }}
+                        >
+                          ei hallittavia joukkueita
+                        </Typography>
+                      )}
+                    </Box>
+                  ))}
+                </Stack>
+              )}
+            </Stack>
+          </Paper>
+        )}
       </Stack>
     </PageLayout>
   )
