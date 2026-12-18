@@ -26,7 +26,11 @@ export default function Home() {
               <Typography component="h2" variant="h5">
                 HNMKY kotipelien toimitsijat
               </Typography>
-              <Typography>
+              <Typography component="p" variant="subtitle1">
+                Helsingin NMKY:n juniorijoukkueiden kotipelien toimitsijavuorojen organisoinnin
+                työkalu.
+              </Typography>
+              <Typography variant="body2" sx={{ mb: 0 }}>
                 Valitse joukkue tai lue lisää{" "}
                 <Link component={NextLink} href="/kayttoohjeet">
                   käyttöohjeet

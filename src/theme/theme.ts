@@ -20,14 +20,18 @@ export const theme = createTheme({
       fontWeight: 700,
     },
     h5: {
-      fontSize: "1.25rem",
+      fontSize: "1.4rem",
       lineHeight: 1.3,
       fontWeight: 600,
     },
     h6: {
-      fontSize: "1.1rem",
+      fontSize: "1.2rem",
       lineHeight: 1.35,
       fontWeight: 600,
+    },
+    subtitle1: {
+      fontSize: "1.125rem",
+      lineHeight: 1.5,
     },
   },
   palette: {

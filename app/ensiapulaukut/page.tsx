@@ -156,10 +156,11 @@ function BagCard({
                 >
                   <PersonIcon sx={{ fontSize: 22, color: "primary.main", flexShrink: 0 }} />
                   <Typography
-                    variant="subtitle1"
+                    variant="body1"
                     noWrap
                     sx={{
                       fontWeight: 600,
+                      lineHeight: 1.75,
                     }}
                   >
                     {holder.name}

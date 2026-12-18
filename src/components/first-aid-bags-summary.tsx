@@ -41,7 +41,7 @@ export function FirstAidBagsSummary() {
                 }}
               >
                 <MedicalServicesIcon color="primary" fontSize="small" />
-                <Typography variant="subtitle1" sx={{ fontWeight: "bold" }}>
+                <Typography variant="body1" sx={{ fontWeight: "bold", lineHeight: 1.75 }}>
                   Ensiapulaukut
                 </Typography>
               </Stack>
