@@ -2,7 +2,15 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react"
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 import {
   createTeam as apiCreateTeam,
   deleteTeam as apiDeleteTeam,
@@ -29,6 +37,12 @@ const TeamContext = createContext<TeamContextType | null>(null)
 export function TeamProvider({ children }: { children: ReactNode }) {
   const [teams, setTeams] = useState<Team[]>([])
   const [selectedTeamId, setSelectedTeamIdState] = useState<string | null>(null)
+  // This tab's selection, readable from the init effect without re-running it
+  const selectedTeamIdRef = useRef<string | null>(null)
+  const setSelected = useCallback((teamId: string | null) => {
+    selectedTeamIdRef.current = teamId
+    setSelectedTeamIdState(teamId)
+  }, [])
   const [isLoading, setIsLoading] = useState(true)
   const { data: session, status } = useSession()
   const user = session?.user
@@ -77,47 +91,61 @@ export function TeamProvider({ children }: { children: ReactNode }) {
   )
 
   useEffect(() => {
+    // This runs again on every URL change and session refresh; a run that has been
+    // superseded must not apply its outdated result
+    let cancelled = false
     const init = async () => {
       if (authLoading) return
       if (isHallinta && !user) {
         setTeams([])
-        setSelectedTeamIdState(null)
+        setSelected(null)
         setSelectedTeamId(null)
         setIsLoading(false)
         return
       }
       const loadedTeams = await refreshTeams()
+      if (cancelled) return
       const urlTeam = searchParams.get("team")
-      const storedTeamId = getSelectedTeamId()
 
-      // Priority: URL > localStorage (validate team exists).
+      // Priority: URL > this tab's selection > localStorage (validate team exists).
       // The URL value is a slug, or an id from an old shared link — both resolve,
       // and an old link is rewritten to the current slug.
+      // localStorage is shared by all tabs, so it only picks the team for a fresh visit:
+      // a link without ?team= must not switch this tab to a team open in another tab.
       const findTeam = (key: string | null) => findTeamBySlugOrId(loadedTeams, key)
-      const team = findTeam(urlTeam) ?? findTeam(storedTeamId) ?? null
+      const team =
+        findTeam(urlTeam) ??
+        findTeam(selectedTeamIdRef.current) ??
+        findTeam(getSelectedTeamId()) ??
+        null
 
       if (team) {
-        setSelectedTeamIdState(team.id)
-        setSelectedTeamId(team.id)
+        // Stored only when the selection changes, so a re-run in a background tab
+        // does not overwrite what another tab has stored
+        if (team.id !== selectedTeamIdRef.current) setSelectedTeamId(team.id)
+        setSelected(team.id)
         const slug = team.slug ?? team.id
         if (urlTeam !== slug) updateUrl(slug)
       } else {
-        setSelectedTeamIdState(null)
+        setSelected(null)
         setSelectedTeamId(null)
       }
 
       setIsLoading(false)
     }
     init()
-  }, [authLoading, isHallinta, refreshTeams, searchParams, updateUrl, user])
+    return () => {
+      cancelled = true
+    }
+  }, [authLoading, isHallinta, refreshTeams, searchParams, setSelected, updateUrl, user])
 
   const applySelection = useCallback(
     (team: Team | null) => {
-      setSelectedTeamIdState(team?.id ?? null)
+      setSelected(team?.id ?? null)
       setSelectedTeamId(team?.id ?? null)
       updateUrl(team ? (team.slug ?? team.id) : null)
     },
-    [updateUrl]
+    [setSelected, updateUrl]
   )
 
   const selectTeam = useCallback(

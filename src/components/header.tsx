@@ -190,7 +190,12 @@ export function MainHeader() {
                     fontSize: { xs: "1rem", sm: "1.25rem" },
                   }}
                 >
-                  <MuiLink href="/" color="inherit" sx={{ textDecoration: "none" }}>
+                  <MuiLink
+                    component={Link}
+                    href="/"
+                    color="inherit"
+                    sx={{ textDecoration: "none" }}
+                  >
                     Kotipelien toimitsijat
                   </MuiLink>
                 </Typography>
